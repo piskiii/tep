@@ -33,6 +33,7 @@ p{margin:0 0 10px}
 button{font:inherit;cursor:pointer}
 .btn{border:0;border-radius:14px;padding:15px 18px;width:100%;font-weight:700;font-size:17px;background:var(--acc);color:#fff}
 .btn.stop{background:#2a313c}
+.btn:disabled,.btn2:disabled{opacity:.5}
 .btn2{border:0;border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px;background:#262d38;color:var(--txt)}
 .btn2.danger{color:var(--bad)}
 .row{display:flex;align-items:center;gap:10px}
@@ -143,6 +144,11 @@ table.acc td:first-child{font-weight:650;white-space:nowrap;padding-right:10px}
       <label class="f">Situácia<select id="ctxSel"></select></label>
       <label class="f">Poloha<select id="posSel"></select></label>
     </div>
+    <label class="f">Kamera<select id="camSel"><option value="">Automaticky – nájde sa pri prvom meraní</option></select></label>
+    <div class="row between" style="margin-top:8px">
+      <span class="small dim" id="camInfo"></span>
+      <button class="btn2" id="camScanBtn" style="flex:none">Nájsť kameru</button>
+    </div>
   </div>
 
   <div class="card">
@@ -160,7 +166,7 @@ table.acc td:first-child{font-weight:650;white-space:nowrap;padding-right:10px}
         </div>
       </div>
     </div>
-    <div id="status">Polož telefón na stôl, bruško ukazováka prilož na zadnú kameru tak, aby zakrylo aj blesk, a stlač „Začať meranie“.</div>
+    <div id="status">Polož telefón na stôl, bruško ukazováka prilož na blesk a objektív hneď vedľa neho a stlač „Začať meranie“.</div>
     <canvas class="wave" id="wave"></canvas>
   </div>
 
@@ -238,6 +244,7 @@ table.acc td:first-child{font-weight:650;white-space:nowrap;padding-right:10px}
   <div class="card">
     <h2>Tipy pre presné meranie</h2>
     <ul class="info">
+      <li>Prst musí zakryť blesk aj objektív, ktorý appka používa (ten hneď vedľa blesku). Appka ho nájde sama tlačidlom „Nájsť kameru“, alebo si ho vyberieš ručne.</li>
       <li>Telefón polož na stôl, nedrž ho v ruke.</li>
       <li>Prst prilož <b>jemne</b>. Silný tlak vytlačí krv a pulz zoslabne.</li>
       <li>Studené prsty dávajú slabý signál, ruky si zahrej.</li>
@@ -901,7 +908,7 @@ function makeRecord(a,meta){
     ct:rN(m.ct,0), ctn:rN(m.ctn,3), pw50:rN(m.pw50,0), pw50n:rN(m.pw50n,3), ba:rN(m.ba,2), ri:rN(m.ri,2),
     tpl:m.tpl? m.tpl.map(v=>Math.round(v*1000)) : null, tplIp:m.ip, tplNotch:m.notch, tplDia:m.dia,
     nn:a.nn.map(v=>Math.round(v)), nnT:a.nnT.map(v=>Math.round(v*100)),
-    ref:null, note:''
+    cam:meta.cam||'', ref:null, note:''
   };
 }
 
@@ -980,7 +987,7 @@ function renderResult(rec,el,opts={}){
       ${met(f(rec.q),'%','Kvalita signálu',qName(rec.q))}
       ${met(f(rec.accPct),'%','Použité údery','zhoda s priemerným tvarom ≥ 0,85')}
       ${met(rec.motionSensor?f((rec.motion||0)*100):'–','%','Údery s pohybom',rec.motionSensor?'vyradené podľa akcelerometra':'senzor pohybu nepovolený')}
-      ${met(f(rec.fps,1),'fps','Snímková frekvencia',rec.sat?'pozor: obraz bol presvetlený':'kamera')}
+      ${met(f(rec.fps,1),'fps','Snímková frekvencia',(rec.sat?'pozor: obraz bol presvetlený · ':'')+esc(rec.cam||'kamera'))}
     </div>${opts.sig?`<canvas class="ch" id="sig-${uid}"></canvas><div class="legend"><span><i style="background:var(--acc)"></i>filtrovaný signál</span><span><i style="background:var(--ok)"></i>použitý úder</span><span><i style="background:#6b7280"></i>vyradený</span></div>`:''}</div>`;
   }
 
@@ -1076,6 +1083,62 @@ function onMotion(e){
 async function setTorch(on){ try{ await M.track.applyConstraints({advanced:[{torch:on}]}); return true; }catch(e){ return false; } }
 async function lockWB(){ try{ await M.track.applyConstraints({advanced:[{torch:true},{whiteBalanceMode:'manual'}]}); }catch(e){} }
 
+// ---------- výber objektívu ----------
+// Pro iPhony majú viac zadných objektívov. Bez výberu dá Safari virtuálnu kameru, ktorá
+// pri priblížení prsta sama prepína objektívy (makro) – často na ten ďalej od blesku.
+// Preto appka otestuje každý objektív s bleskom a vyberie ten, ktorý je najlepšie presvietený prstom.
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VCONS={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}};
+async function listCams(){ try{ return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'); }catch(e){ return []; } }
+async function populateCams(){
+  const cams=await listCams(), sel=$('camSel'), named=cams.filter(c=>c.label);
+  sel.innerHTML='<option value="">Automaticky – nájde sa pri prvom meraní</option>'+named.map(c=>`<option value="${esc(c.deviceId)}">${esc(c.label)}</option>`).join('');
+  if(SET.camId && !named.some(c=>c.deviceId===SET.camId) && SET.camLabel) sel.innerHTML+=`<option value="${esc(SET.camId)}">${esc(SET.camLabel)}</option>`;
+  sel.value=SET.camId||'';
+  $('camInfo').textContent=SET.camId? 'Vybraná: '+(SET.camLabel||'kamera') : 'Kamera zatiaľ nie je vybraná.';
+}
+async function openCamera(id,label){
+  if(id){
+    try{ return await navigator.mediaDevices.getUserMedia({audio:false,video:{...VCONS,deviceId:{exact:id}}}); }
+    catch(e){
+      if(e.name==='NotAllowedError') throw e;
+      const d=(await listCams()).find(c=>c.label && c.label===label);   // Safari občas zmení deviceId
+      if(d){ try{ const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{...VCONS,deviceId:{exact:d.deviceId}}}); SET.camId=d.deviceId; saveSet(); return st; }catch(e2){ if(e2.name==='NotAllowedError') throw e2; } }
+    }
+  }
+  return navigator.mediaDevices.getUserMedia({audio:false,video:{...VCONS,facingMode:{ideal:'environment'}}});
+}
+async function cameraScan(progress){
+  const s0=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});  // povolenie → názvy kamier
+  s0.getTracks().forEach(t=>t.stop()); await sleep(300);
+  const cams=await listCams(), res=[];
+  for(let k=0;k<cams.length;k++){
+    const c=cams[k]; progress && progress(k+1,cams.length,c.label);
+    let st; try{ st=await navigator.mediaDevices.getUserMedia({audio:false,video:{...VCONS,deviceId:{exact:c.deviceId}}}); }catch(e){ continue; }
+    const tr=st.getVideoTracks()[0], fm=(tr.getSettings&&tr.getSettings().facingMode)||'';
+    if(fm==='user'){ st.getTracks().forEach(t=>t.stop()); await sleep(200); continue; }
+    video.srcObject=st; try{ await video.play(); }catch(e){}
+    try{ await tr.applyConstraints({advanced:[{torch:true}]}); }catch(e){}
+    await sleep(1400);
+    const v=[]; for(let i=0;i<10;i++){ const f=grabFrame(); if(f) v.push(f); await sleep(70); }
+    st.getTracks().forEach(t=>t.stop()); video.srcObject=null; await sleep(250);
+    if(!v.length) continue;
+    const r=mean(v.map(x=>x.r)), g=mean(v.map(x=>x.g)), b=mean(v.map(x=>x.b)), clip=mean(v.map(x=>x.clip));
+    let score=(r>45 && r>1.7*Math.max(g,b))? r*(1-0.5*clip) : 0;
+    if(/dual|triple|duál|dvoj|troj/i.test(c.label)) score*=0.97;   // uprednostni fyzický objektív pred virtuálnym
+    res.push({id:c.deviceId,label:c.label||('Kamera '+(k+1)),score,r,clip});
+  }
+  res.sort((a,b)=>b.score-a.score);
+  return {best:res.length && res[0].score>0? res[0] : null, all:res};
+}
+async function runScan(fromStart){
+  setStatus('Prilož bruško prsta na blesk a objektív hneď vedľa neho a nehýb sa. Skúšam jednotlivé objektívy…');
+  const {best}=await cameraScan((k,n)=>setStatus('Prilož prst na blesk a objektív vedľa neho. Skúšam objektív '+k+' z '+n+'…'));
+  if(best){ SET.camId=best.id; SET.camLabel=best.label; saveSet(); await populateCams(); if(!fromStart) setStatus('Najlepšie presvietený objektív: '+best.label+'. Teraz môžeš merať.'); toast('Vybraná kamera: '+best.label); }
+  else { await populateCams(); setStatus('Žiadny objektív nebol zakrytý prstom. Prilož prst na blesk a objektív vedľa neho a skús znova.','warn'); }
+  return best;
+}
+
 async function startMeasure(){
   if(M.state!=='idle') return;
   M.motionOn=false; M.MT=[]; M.MV=[];
@@ -1084,15 +1147,20 @@ async function startMeasure(){
     else if('DeviceMotionEvent' in window) M.motionOn=true;
   }catch(e){ M.motionOn=false; }
   if(M.motionOn) window.addEventListener('devicemotion',onMotion);
+  M.state='starting'; $('goBtn').disabled=true;
   try{
-    M.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
+    if(!SET.camId) await runScan(true);
+    M.stream=await openCamera(SET.camId,SET.camLabel);
   }catch(e){
+    M.state='idle'; $('goBtn').disabled=false;
     window.removeEventListener('devicemotion',onMotion);
     setStatus('Kamera sa nespustila ('+(e.name||'chyba')+'). Povoľ kameru pre túto stránku v Safari (aA → Nastavenia webovej stránky) a stránka musí byť otvorená cez https.','bad');
     return;
   }
   video.srcObject=M.stream; try{ await video.play(); }catch(e){}
   M.track=M.stream.getVideoTracks()[0];
+  M.camLabel=M.track.label||SET.camLabel||'';
+  $('goBtn').disabled=false;
   M.torch=await setTorch(true);
   setTimeout(()=>{ if(M.state!=='idle') setTorch(true); },800);
   try{ M.wake=navigator.wakeLock? await navigator.wakeLock.request('screen') : null; }catch(e){ M.wake=null; }
@@ -1108,7 +1176,7 @@ async function startMeasure(){
 }
 
 function stopMeasure(msg){
-  M.state='idle'; clearInterval(M.tick);
+  M.state='idle'; $('goBtn').disabled=false; clearInterval(M.tick);
   window.removeEventListener('devicemotion',onMotion);
   if(M.stream){ M.stream.getTracks().forEach(t=>t.stop()); M.stream=null; }
   video.srcObject=null;
@@ -1120,7 +1188,7 @@ function stopMeasure(msg){
 }
 
 function scheduleFrame(){
-  if(M.state==='idle') return;
+  if(M.state==='idle'||M.state==='starting') return;
   if(video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame);
   else requestAnimationFrame(now=>onFrame(now,null));
 }
@@ -1138,13 +1206,17 @@ function onFrame(now,md){
   scheduleFrame();
 }
 
-function processFrame(t){
-  const vw=video.videoWidth, vh=video.videoHeight; if(!vw||!vh) return;
+function grabFrame(){
+  const vw=video.videoWidth, vh=video.videoHeight; if(!vw||!vh) return null;
   sctx.drawImage(video,vw*0.15,vh*0.15,vw*0.7,vh*0.7,0,0,SW,SH);
   const d=sctx.getImageData(0,0,SW,SH).data, n=SW*SH;
   let r=0,g=0,b=0,clip=0;
   for(let i=0;i<d.length;i+=4){ r+=d[i]; g+=d[i+1]; b+=d[i+2]; if(d[i]>=250) clip++; }
-  r/=n; g/=n; b/=n; clip/=n; M.frames++;
+  return {r:r/n,g:g/n,b:b/n,clip:clip/n};
+}
+function processFrame(t){
+  const fr=grabFrame(); if(!fr) return;
+  const {r,g,b,clip}=fr; M.frames++;
   const finger=r>45 && r>1.7*Math.max(g,b);
   if(finger) M.tFinger=t;
   if(M.state==='wait'){
@@ -1189,7 +1261,7 @@ function windowSig(sec){
 }
 
 function liveTick(){
-  if(M.state==='idle') return;
+  if(M.state==='idle'||M.state==='starting') return;
   const now=M.lastT, n=M.T.length;
   let mot=null; if(M.motionOn && M.MT.length){ const pn=performance.now()/1000; let mx=0; for(let i=M.MT.length-1;i>=0 && M.MT[i]>pn-1;i--) if(M.MV[i]>mx) mx=M.MV[i]; mot=mx; }
   let light=null; if(n>5){ const cl=mean(M.C.slice(-15)), rr=mean(M.R.slice(-15)); light=cl>0.5?'hi':rr<70?'lo':'ok'; }
@@ -1209,7 +1281,7 @@ function liveTick(){
 
   let msg, cls='';
   if(M.msg && performance.now()<M.msgUntil){ msg=M.msg; cls='warn'; }
-  else if(M.state==='wait'){ msg=M.torch? 'Prilož bruško prsta na zadnú kameru tak, aby zakrylo aj blesk. Prst len jemne polož, netlač.' : 'Blesk sa nepodarilo zapnúť. Prilož prst na kameru a posvieť naň zozadu inou lampou.'; cls=M.torch?'':'warn'; setRing(0); }
+  else if(M.state==='wait'){ msg=M.torch? 'Prilož bruško prsta na blesk a objektív hneď vedľa neho ('+(M.camLabel||'zvolená kamera')+'). Prst len jemne polož, netlač.' : 'Blesk sa nepodarilo zapnúť. Prilož prst na kameru a posvieť naň zozadu inou lampou.'; cls=M.torch?'':'warn'; setRing(0); }
   else if(M.state==='settle'){ msg='Prst je na mieste, stabilizujem signál…'; setRing(0); }
   else {
     const el=now-M.measStart, left=Math.max(0,Math.ceil(M.dur-el));
@@ -1235,7 +1307,7 @@ function finishMeasure(){
   const sigStart=M.measStart-1.5; let i=0; while(i<M.T.length-1 && M.T[i]<sigStart) i++;
   const sig={t:M.T.slice(i),r:M.R.slice(i),g:M.G.slice(i),b:M.B.slice(i)};
   if(M.motionOn && M.MT.length){ sig.mt=M.MT.slice(); sig.mv=M.MV.slice(); }
-  const meta={ctx:M.ctx,pos:M.pos,restarts:M.restarts,motionOn:M.motionOn};
+  const meta={ctx:M.ctx,pos:M.pos,restarts:M.restarts,motionOn:M.motionOn,cam:M.camLabel};
   stopMeasure(); setRing(1);
   setStatus('');
   $('status').innerHTML='<span class="spin"></span>Vyhodnocujem…';
@@ -1349,7 +1421,10 @@ function initUI(){
   $('posSel').onchange=e=>{ SET.pos=e.target.value; saveSet(); };
   $('trendCtx').innerHTML='<option value="all">Všetky situácie</option>'+Object.entries(CTX).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
   $('trendCtx').onchange=renderHistory;
-  $('goBtn').onclick=()=>{ if(M.state==='idle') startMeasure(); else { stopMeasure('Meranie zrušené.'); setRing(0); } };
+  $('goBtn').onclick=()=>{ if(M.state==='idle') startMeasure(); else if(M.state!=='starting'){ stopMeasure('Meranie zrušené.'); setRing(0); } };
+  $('camSel').onchange=e=>{ const o=e.target.selectedOptions[0]; SET.camId=e.target.value; SET.camLabel=SET.camId? o.textContent : ''; saveSet(); populateCams(); };
+  $('camScanBtn').onclick=async()=>{ if(M.state!=='idle') return; const b=$('camScanBtn'); b.disabled=true; try{ await runScan(false); }catch(e){ setStatus('Kamera sa nespustila ('+(e.name||'chyba')+'). Povoľ kameru pre túto stránku v Safari.','bad'); } b.disabled=false; };
+  populateCams();
   document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('.tabbar button').forEach(x=>x.classList.toggle('active',x===b));
     document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+b.dataset.tab));
