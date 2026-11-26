@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pulz">
+<meta name="theme-color" content="#0b0e13">
+<link rel="apple-touch-icon" id="appIcon" href="">
+<title>Pulz – meranie tepu kamerou</title>
+<style>
+:root{--bg:#0b0e13;--card:#151a22;--card2:#1c222c;--line:#262d38;--txt:#e9edf2;--dim:#8a94a3;--acc:#ff4d5e;--ok:#3ecf8e;--warn:#f5b942;--bad:#ff5b5b;--info:#5aa9ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 76px)}
+main{max-width:560px;margin:0 auto;padding:0 14px}
+header{max-width:560px;margin:0 auto;padding:14px 16px 8px;display:flex;align-items:baseline;justify-content:space-between}
+header h1{font-size:26px;margin:0;font-weight:750;letter-spacing:-.02em}
+header span{color:var(--dim);font-size:13px}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:0 0 12px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin:0 0 10px;font-weight:650}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px}
+.dim{color:var(--dim)}.small{font-size:13px}
+.tabbar{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:rgba(14,18,24,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.tabbar div{display:flex;max-width:560px;width:100%}
+.tabbar button{flex:1;background:none;border:0;color:var(--dim);padding:8px 0 7px;font:inherit;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar button.active{color:var(--acc)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:14px;padding:15px 18px;width:100%;font-weight:700;font-size:17px;background:var(--acc);color:#fff}
+.btn.stop{background:#2a313c}
+.btn2{border:0;border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px;background:#262d38;color:var(--txt)}
+.btn2.danger{color:var(--bad)}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.seg{display:flex;background:var(--card2);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;color:var(--dim);padding:8px 0;border-radius:8px;font-weight:650;font-size:14px}
+.seg button.on{background:#2f3745;color:var(--txt)}
+label.f{display:block;margin-top:12px;font-size:13px;color:var(--dim)}
+select,input[type=number],input[type=text]{width:100%;margin-top:5px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+/* live */
+.liveRow{display:flex;gap:16px;align-items:center}
+.ringWrap{position:relative;width:132px;height:132px;flex:none}
+.ringWrap svg{width:132px;height:132px;transform:rotate(-90deg)}
+.ringBg{fill:none;stroke:#232a35;stroke-width:9}
+.ringFg{fill:none;stroke:var(--acc);stroke-width:9;stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:339.3;transition:stroke-dashoffset .45s linear}
+.ringIn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#liveBpm{font-size:44px;font-weight:750;line-height:1;letter-spacing:-.02em}
+#liveSub{font-size:12px;color:var(--dim);margin-top:3px}
+.heart{display:inline-block;transition:transform .12s}
+.heart.beat{transform:scale(1.35)}
+.liveSide{flex:1;min-width:0}
+video{width:100%;max-width:150px;aspect-ratio:4/3;border-radius:12px;background:#000;object-fit:cover;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12px;background:var(--card2);border-radius:20px;padding:4px 9px;color:var(--dim);white-space:nowrap}
+.chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}.chip.bad{color:var(--bad)}
+.bars{display:inline-flex;gap:2px;align-items:flex-end;margin-left:4px;vertical-align:-1px}
+.bars b{width:3px;background:#3a4250;border-radius:1px}
+.bars b:nth-child(1){height:4px}.bars b:nth-child(2){height:7px}.bars b:nth-child(3){height:10px}.bars b:nth-child(4){height:13px}
+.bars b.on{background:currentColor}
+#status{margin:14px 0 4px;min-height:42px;font-size:15px}
+#status.warn{color:var(--warn)}#status.bad{color:var(--bad)}
+canvas{display:block;width:100%}
+canvas.wave{height:90px;margin-top:6px}
+canvas.ch{height:150px}
+canvas.chs{height:120px}
+canvas.sq{height:auto;aspect-ratio:1/0.92;max-width:340px;margin:0 auto}
+/* results */
+.hero{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{background:var(--card2);border-radius:14px;padding:12px}
+.tile .v{font-size:30px;font-weight:750;line-height:1.1;letter-spacing:-.02em}
+.tile .v span{font-size:14px;color:var(--dim);font-weight:600;margin-left:3px}
+.tile .l{font-size:12.5px;color:var(--dim);margin-top:3px}
+.tile.main .v{color:var(--acc);font-size:40px}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px;letter-spacing:.02em}
+.b-exp{background:rgba(245,185,66,.15);color:var(--warn)}
+.b-ok{background:rgba(62,207,142,.14);color:var(--ok)}
+.b-warn{background:rgba(245,185,66,.15);color:var(--warn)}
+.b-bad{background:rgba(255,91,91,.15);color:var(--bad)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin-bottom:10px}
+.m{background:var(--card);padding:10px 12px}
+.m .v{font-size:19px;font-weight:700}
+.m .v span{font-size:12px;color:var(--dim);font-weight:600;margin-left:2px}
+.m .l{font-size:12.5px;font-weight:600;margin-top:1px}
+.m .h{font-size:11.5px;color:var(--dim);line-height:1.35;margin-top:2px}
+.ev{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ev:last-child{border:0}
+.ev i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px}
+.ev.ok i{background:var(--ok)}.ev.info i{background:var(--info)}.ev.warn i{background:var(--warn)}.ev.bad i{background:var(--bad)}
+.note{font-size:12.5px;color:var(--dim);background:var(--card2);border-radius:10px;padding:10px 12px;margin-top:8px}
+.note.w{color:#e8d3a6;background:rgba(245,185,66,.09)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
+/* history */
+.hi{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.hi:last-child{border:0}
+.hi .d{flex:1;min-width:0}
+.hi .d b{font-size:15px}
+.hi .d div{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi .val{text-align:right;font-size:13px;color:var(--dim)}
+.hi .val b{font-size:20px;color:var(--txt)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stats div{background:var(--card2);border-radius:12px;padding:9px 10px}
+.stats b{display:block;font-size:19px}
+.stats span{font-size:11.5px;color:var(--dim)}
+/* sheet */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 20px)}
+.sheet[hidden]{display:none}
+.sheetBar{position:sticky;top:0;z-index:2;background:rgba(11,14,19,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:10px 14px;max-width:560px;margin:0 auto}
+.sheetBar button{background:none;border:0;color:var(--info);font-weight:600;font-size:16px;padding:6px}
+.sheetBar .danger{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 86px);transform:translateX(-50%);background:#2a313c;color:var(--txt);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+ul.info{padding-left:18px;margin:6px 0 10px}ul.info li{margin-bottom:5px}
+table.acc{width:100%;border-collapse:collapse;font-size:13.5px}
+table.acc td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+table.acc td:first-child{font-weight:650;white-space:nowrap;padding-right:10px}
+.spin{display:inline-block;width:18px;height:18px;border:2px solid #3a4250;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-4px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header><h1>Pulz</h1><span id="hdrSub">meranie kamerou</span></header>
+
+<main>
+<!-- ================= MERANIE ================= -->
+<section class="tab active" id="tab-measure">
+  <div class="card" id="setup">
+    <h2>Nastavenie merania</h2>
+    <div class="seg" id="durSeg">
+      <button data-v="30">30 s</button><button data-v="60">60 s</button><button data-v="120">2 min</button><button data-v="180">3 min</button>
+    </div>
+    <div class="dim small" id="durHint" style="margin-top:6px"></div>
+    <div class="two">
+      <label class="f">Situácia<select id="ctxSel"></select></label>
+      <label class="f">Poloha<select id="posSel"></select></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="liveRow">
+      <div class="ringWrap">
+        <svg viewBox="0 0 120 120"><circle class="ringBg" cx="60" cy="60" r="54"/><circle id="ring" class="ringFg" cx="60" cy="60" r="54"/></svg>
+        <div class="ringIn"><div id="liveBpm">--</div><div id="liveSub"><span class="heart" id="heart">♥</span> bpm</div></div>
+      </div>
+      <div class="liveSide">
+        <video id="v" playsinline muted autoplay></video>
+        <div class="chips">
+          <span class="chip" id="chipQ">Signál<i class="bars"><b></b><b></b><b></b><b></b></i></span>
+          <span class="chip" id="chipM">Pohyb –</span>
+          <span class="chip" id="chipL">Svetlo –</span>
+        </div>
+      </div>
+    </div>
+    <div id="status">Polož telefón na stôl, bruško ukazováka prilož na zadnú kameru tak, aby zakrylo aj blesk, a stlač „Začať meranie“.</div>
+    <canvas class="wave" id="wave"></canvas>
+  </div>
+
+  <button class="btn" id="goBtn">Začať meranie</button>
+  <div id="resultBox" style="margin-top:12px"></div>
+</section>
+
+<!-- ================= HISTÓRIA ================= -->
+<section class="tab" id="tab-history">
+  <div class="card">
+    <div class="row between"><h2 style="margin:0">Trend</h2>
+      <select id="trendCtx" style="width:auto;margin:0;padding:6px 10px;font-size:14px"></select></div>
+    <canvas class="ch" id="trendCv" style="margin-top:10px"></canvas>
+    <div class="legend"><span><i style="background:var(--acc)"></i>Tep (bpm)</span><span><i style="background:var(--info)"></i>HRV RMSSD (ms)</span></div>
+    <div class="stats" id="trendStats"></div>
+  </div>
+  <div class="card">
+    <h2>Merania</h2>
+    <div id="histList"></div>
+  </div>
+</section>
+
+<!-- ================= KALIBRÁCIA A DÁTA ================= -->
+<section class="tab" id="tab-calib">
+  <div class="card">
+    <h2>Kalibrácia – krvný tlak</h2>
+    <div id="calBp"></div>
+  </div>
+  <div class="card">
+    <h2>Kalibrácia – SpO₂</h2>
+    <div id="calSpo"></div>
+  </div>
+  <div class="card">
+    <h2>Ako kalibrovať</h2>
+    <ul class="info small">
+      <li><b>Tlak:</b> sadni si, 5 minút oddychuj. Zmeraj tlak tlakomerom na ramene, hneď potom zmeraj appkou a nakoniec ešte raz tlakomerom. Do meraní zadaj priemer oboch hodnôt.</li>
+      <li><b>SpO₂:</b> počas merania (alebo hneď po ňom) si daj prstový oxymeter na prst druhej ruky a zadaj jeho hodnotu.</li>
+      <li>Referenciu zadáš v detaile merania (História → meranie → „Referenčné hodnoty“) alebo hneď pod výsledkom.</li>
+      <li>Čím viac kalibrácií za rôznych situácií (ráno, po námahe…), tým lepší osobný model. Od 6 kalibrácií tlaku appka skúsi vlastný regresný model a zobrazí jeho reálnu chybu.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Dáta</h2>
+    <p class="small dim">Všetky merania sú uložené len v tomto prehliadači v telefóne. Safari môže dáta stránky zmazať, ak ju dlhšie neotvoríš, alebo pri mazaní histórie prehliadača. Rob si zálohu.</p>
+    <div class="row wrap">
+      <button class="btn2" id="expCsv">Export CSV</button>
+      <button class="btn2" id="expJson">Záloha (JSON)</button>
+      <button class="btn2" id="impJson">Obnoviť zo zálohy</button>
+      <button class="btn2 danger" id="delAll">Zmazať všetko</button>
+    </div>
+    <input type="file" id="impFile" accept=".json,application/json" hidden>
+    <div class="small dim" id="storeInfo" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- ================= INFO ================= -->
+<section class="tab" id="tab-info">
+  <div class="card">
+    <h2>Ako to funguje</h2>
+    <p>Blesk presvecuje prst a kamera sníma, koľko svetla prejde. Pri každom údere srdca sa do prsta natlačí viac krvi, ktorá pohltí viac svetla, takže obraz mierne stmavne. Táto metóda sa volá <b>fotopletyzmografia (PPG)</b>, rovnaký princíp používajú hodinky a oxymetre.</p>
+    <p>Appka z každej snímky spočíta priemerné farby, signál prevzorkuje na 60 Hz, vyfiltruje ho a nájde jednotlivé údery. Každý úder porovná s priemerným tvarom úderu a pokazené údery (pohyb, zlý kontakt) vyradí. Z čistých intervalov medzi údermi potom počíta tep, variabilitu (HRV), dych a tvar pulzovej vlny. Pohyb telefónu sleduje akcelerometrom.</p>
+  </div>
+  <div class="card">
+    <h2>Presnosť jednotlivých hodnôt</h2>
+    <table class="acc">
+      <tr><td>Tep</td><td>Pri pokojnom prste a dobrej kvalite signálu spoľahlivý, zvyčajne v rozmedzí pár úderov za minútu oproti EKG či hrudnému pásu.</td></tr>
+      <tr><td>HRV (RMSSD, SDNN…)</td><td>Orientačné. Kamera sníma ~30 snímok/s, takže čas každého úderu má neistotu niekoľko milisekúnd. Pri nízkej HRV je relatívna chyba väčšia. Na sledovanie vlastného trendu (ráno, rovnaká poloha) je to použiteľné.</td></tr>
+      <tr><td>LF/HF</td><td>Len pri meraní aspoň 2 minúty. Interpretácia je aj v odbornej literatúre sporná.</td></tr>
+      <tr><td>Dych</td><td>Hrubý odhad z kolísania signálu, často ±2–3 dychy/min. Niekedy sa nedá určiť.</td></tr>
+      <tr><td>Tvar vlny</td><td>Opisné ukazovatele, závisia od tlaku prsta, teploty rúk a kamery. Porovnávaj len svoje merania medzi sebou.</td></tr>
+      <tr><td>SpO₂ <span class="badge b-exp">NEPRESNÉ</span></td><td>Experimentálne. Oxymetre merajú červeným a <b>infračerveným</b> svetlom, kamera infračervené nemá a appka používa modrý alebo zelený kanál. Bez kalibrácie môže byť číslo úplne mimo. Nikdy ho nepoužívaj na posúdenie zdravia.</td></tr>
+      <tr><td>Krvný tlak <span class="badge b-exp">NEPRESNÉ</span></td><td>Experimentálne a len po kalibrácii tlakomerom. Odhad sleduje hlavne zmeny tepu a tvaru vlny, skutočný tlak môže byť úplne iný. Vysoký tlak touto appkou neodhalíš, na to treba tlakomer.</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Tipy pre presné meranie</h2>
+    <ul class="info">
+      <li>Telefón polož na stôl, nedrž ho v ruke.</li>
+      <li>Prst prilož <b>jemne</b>. Silný tlak vytlačí krv a pulz zoslabne.</li>
+      <li>Studené prsty dávajú slabý signál, ruky si zahrej.</li>
+      <li>Počas merania nerozprávaj a dýchaj pokojne.</li>
+      <li>Na HRV trend meraj každé ráno po zobudení, v rovnakej polohe, aspoň 60 s.</li>
+      <li>Telefón sa pri dlhšom meraní s bleskom zohrieva, to je normálne.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Kedy ísť k lekárovi</h2>
+    <ul class="info">
+      <li>Bolesť na hrudi, dýchavičnosť, mdloby, silné búšenie srdca: volaj <b>112 / 155</b>, nečakaj na appku.</li>
+      <li>Opakovane vysoký (&gt; 100) alebo veľmi nízky (&lt; 40) tep v pokoji s ťažkosťami.</li>
+      <li>Appka opakovane hlási nepravidelný rytmus pri dobrej kvalite signálu. Na posúdenie rytmu treba EKG.</li>
+    </ul>
+    <p class="small dim">Appka je určená len na osobné orientačné meranie, nie je to zdravotnícka pomôcka a nenahrádza lekára. Nič sa neodosiela na internet, všetky výpočty prebiehajú v telefóne.</p>
+  </div>
+</section>
+</main>
+
+<nav class="tabbar"><div>
+  <button data-tab="measure" class="active"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Meranie</button>
+  <button data-tab="history"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg>História</button>
+  <button data-tab="calib"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Kalibrácia</button>
+  <button data-tab="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Info</button>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetBar"><button id="sheetClose">‹ Späť</button><b id="sheetTitle"></b><button id="sheetDel" class="danger">Zmazať</button></div>
+  <main id="sheetBody"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+//DSP-START
+// ======================================================================
+//  SPRACOVANIE SIGNÁLU (bez DOM – testovateľné samostatne)
+// ======================================================================
+const FS = 60;            // vnútorná vzorkovacia frekvencia (Hz)
+const MOTION_TH = 0.5;    // m/s² – úder s väčším pohybom sa vyradí
+const fin = Number.isFinite;
+
+function mean(a){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]; return a.length? s/a.length : NaN; }
+function std(a){ if(a.length<2) return NaN; const m=mean(a); let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-m; s+=d*d; } return Math.sqrt(s/(a.length-1)); }
+function median(a){ if(!a.length) return NaN; const b=Array.from(a).sort((x,y)=>x-y), k=b.length>>1; return b.length%2? b[k] : (b[k-1]+b[k])/2; }
+function pct(a,p){ if(!a.length) return NaN; const b=Array.from(a).sort((x,y)=>x-y), x=(b.length-1)*p, lo=Math.floor(x), hi=Math.ceil(x); return b[lo]+(b[hi]-b[lo])*(x-lo); }
+function clamp(v,lo,hi){ return Math.min(hi,Math.max(lo,v)); }
+function neg(a){ const o=new Float64Array(a.length); for(let i=0;i<a.length;i++) o[i]=-a[i]; return o; }
+function smooth(a,k){ const n=a.length, o=new Float64Array(n); for(let i=0;i<n;i++){ let s=0,c=0; for(let j=Math.max(0,i-k);j<=Math.min(n-1,i+k);j++){ s+=a[j]; c++; } o[i]=s/c; } return o; }
+
+// Catmull-Rom prevzorkovanie nerovnomerných snímok na rovnomernú mriežku
+function resampleCR(ts,vs,t0,len,fs){
+  const n=ts.length, out=new Float64Array(len); if(!n) return out;
+  let j=0;
+  for(let i=0;i<len;i++){
+    const t=t0+i/fs;
+    if(t<=ts[0]){ out[i]=vs[0]; continue; }
+    if(t>=ts[n-1]){ out[i]=vs[n-1]; continue; }
+    while(j<n-2 && ts[j+1]<=t) j++;
+    const dt=ts[j+1]-ts[j], u=dt>0? (t-ts[j])/dt : 0;
+    const p0=vs[j>0?j-1:0], p1=vs[j], p2=vs[j+1], p3=vs[j+2<n?j+2:n-1];
+    out[i]=0.5*(2*p1+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);
+  }
+  return out;
+}
+function resampleLin(ts,vs,t0,len,fs){
+  const n=ts.length, out=new Float64Array(len); if(!n) return out;
+  let j=0;
+  for(let i=0;i<len;i++){
+    const t=t0+i/fs;
+    if(t<=ts[0]){ out[i]=vs[0]; continue; }
+    if(t>=ts[n-1]){ out[i]=vs[n-1]; continue; }
+    while(j<n-2 && ts[j+1]<=t) j++;
+    const dt=ts[j+1]-ts[j], u=dt>0? (t-ts[j])/dt : 0;
+    out[i]=vs[j]+(vs[j+1]-vs[j])*u;
+  }
+  return out;
+}
+
+// Butterworth 2. rádu, aplikovaný dopredu aj dozadu (nulový fázový posun)
+function biquad(type,f,fs){
+  const w=2*Math.PI*f/fs, c=Math.cos(w), al=Math.sin(w)/(2*Math.SQRT1_2);
+  let b0,b1,b2;
+  if(type==='lp'){ b0=(1-c)/2; b1=1-c; b2=(1-c)/2; } else { b0=(1+c)/2; b1=-(1+c); b2=(1+c)/2; }
+  const a0=1+al;
+  return { b0:b0/a0, b1:b1/a0, b2:b2/a0, a1:-2*c/a0, a2:(1-al)/a0 };
+}
+function runBiquad(x,k){
+  const y=new Float64Array(x.length); let x1=x[0],x2=x[0],y1=0,y2=0;
+  if(k.b0+k.b1+k.b2>0.5){ y1=x[0]; y2=x[0]; } // LP: štart v ustálenom stave
+  for(let i=0;i<x.length;i++){ const v=k.b0*x[i]+k.b1*x1+k.b2*x2-k.a1*y1-k.a2*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v; }
+  return y;
+}
+function padReflect(x,m){
+  const n=x.length; m=Math.min(m,n-2); if(m<1) return {y:Float64Array.from(x),m:0};
+  const y=new Float64Array(n+2*m);
+  for(let i=0;i<m;i++){ y[m-1-i]=2*x[0]-x[i+1]; y[m+n+i]=2*x[n-1]-x[n-2-i]; }
+  y.set(x,m); return {y,m};
+}
+function bandpass(x,fs,lo,hi){
+  const n=x.length; if(n<8) return new Float64Array(n);
+  const mu=mean(x), z=new Float64Array(n); for(let i=0;i<n;i++) z[i]=x[i]-mu;
+  const {y,m}=padReflect(z,Math.round(fs*Math.max(3, lo>0? 1.5/lo : 3)));
+  let w=y;
+  if(lo>0){ const k=biquad('hp',lo,fs); w=runBiquad(w,k).reverse(); w=runBiquad(w,k).reverse(); }
+  if(hi>0){ const k=biquad('lp',hi,fs); w=runBiquad(w,k).reverse(); w=runBiquad(w,k).reverse(); }
+  return w.slice(m,m+n);
+}
+
+// výkonové spektrum (Goertzel) s Hannovým oknom
+function spectrum(x,fs,f0,f1,df){
+  const n=x.length, m=mean(x), w=new Float64Array(n);
+  for(let i=0;i<n;i++) w[i]=(x[i]-m)*(0.5-0.5*Math.cos(2*Math.PI*i/(n-1)));
+  const freqs=[], pw=[];
+  const steps=Math.round((f1-f0)/df);
+  for(let s=0;s<=steps;s++){
+    const f=f0+s*df, c=2*Math.cos(2*Math.PI*f/fs); let s1=0,s2=0;
+    for(let i=0;i<n;i++){ const v=w[i]+c*s1-s2; s2=s1; s1=v; }
+    freqs.push(f); pw.push(Math.max(0,s1*s1+s2*s2-c*s1*s2));
+  }
+  return {freqs,pw};
+}
+function argmaxRange(a,lo,hi){ let im=lo; for(let i=lo;i<=hi;i++) if(a[i]>a[im]) im=i; return im; }
+
+// dominantná frekvencia tepu (+ kontrola, či nejde o 2. harmonickú)
+function hrSpectrum(y,fs){
+  const df=0.01, f0=0.5, {freqs,pw}=spectrum(y,fs,f0,4.0,df);
+  const iLo=Math.round((0.7-f0)/df), iHi=Math.round((3.5-f0)/df);
+  let im=argmaxRange(pw,iLo,iHi);
+  const fh=freqs[im]/2;
+  if(fh>=0.7){
+    const j=Math.round((fh-f0)/df), jm=argmaxRange(pw,Math.max(iLo,j-6),Math.min(iHi,j+6));
+    if(pw[jm]>=0.5*pw[im] && jm>0 && pw[jm]>=pw[jm-1] && pw[jm]>=pw[jm+1]) im=jm;
+  }
+  let f=freqs[im];
+  if(im>0 && im<pw.length-1){ const a=pw[im-1],b=pw[im],c=pw[im+1],den=a-2*b+c; if(den<0) f+=df*clamp(0.5*(a-c)/den,-0.5,0.5); }
+  let tot=0,sig=0;
+  for(let i=0;i<pw.length;i++){ tot+=pw[i]; const fi=freqs[i]; if(Math.abs(fi-f)<=0.1 || Math.abs(fi-2*f)<=0.1) sig+=pw[i]; }
+  return { f, conc: tot>0? sig/tot : 0 };
+}
+
+// lokálna perióda úderu (sleduje zmeny tepu počas dlhého merania)
+function periodFn(y,fs,Pg){
+  const win=Math.round(8*fs), step=Math.round(2*fs);
+  if(y.length<win+2*step) return ()=>Pg;
+  const cs=[], ps=[];
+  for(let s=0;s+win<=y.length;s+=step){
+    const r=hrSpectrum(y.subarray(s,s+win),fs); let P=1/r.f;
+    if(!(P>=0.6*Pg && P<=1.6*Pg)) P=Pg;
+    cs.push(s+win/2); ps.push(P);
+  }
+  const sm=ps.map((p,i)=>median(ps.slice(Math.max(0,i-1),i+2)));
+  return i=>{
+    if(i<=cs[0]) return sm[0];
+    if(i>=cs[cs.length-1]) return sm[sm.length-1];
+    const k=Math.min(cs.length-2,Math.floor((i-cs[0])/step)), u=(i-cs[k])/step;
+    return sm[k]+(sm[k+1]-sm[k])*u;
+  };
+}
+
+// detekcia systolických vrcholov podľa prominencie
+function detectBeats(y,fs,Pf){
+  const n=y.length, cand=[];
+  for(let i=1;i<n-1;i++) if(y[i]>y[i-1] && y[i]>=y[i+1]) cand.push(i);
+  const prom=cand.map(i=>{
+    const w=Math.round(0.7*Pf(i)*fs); let lmin=Infinity, rmin=Infinity;
+    for(let j=Math.max(0,i-w);j<i;j++) if(y[j]<lmin) lmin=y[j];
+    for(let j=i+1;j<=Math.min(n-1,i+w);j++) if(y[j]<rmin) rmin=y[j];
+    if(!fin(lmin)) lmin=y[i]; if(!fin(rmin)) rmin=y[i];
+    return y[i]-Math.max(lmin,rmin);
+  });
+  const order=cand.map((_,k)=>k).sort((a,b)=>prom[b]-prom[a]);
+  const acc=[];
+  for(const k of order){
+    if(!(prom[k]>0)) continue;
+    const i=cand[k], md=0.5*Pf(i)*fs;
+    let clash=false; for(const a of acc) if(Math.abs(a.i-i)<md){ clash=true; break; }
+    if(!clash) acc.push({i,prom:prom[k]});
+  }
+  acc.sort((a,b)=>a.i-b.i);
+  const pr=acc.map(a=>a.prom);
+  return acc.filter((a,k)=>a.prom>=0.35*median(pr.slice(Math.max(0,k-7),Math.min(acc.length,k+8)))).map(a=>a.i);
+}
+
+// referenčný bod úderu = najstrmší nábeh (presnejší než vrchol), + pätka a amplitúda
+function fiducials(y,fs,peaks,Pf){
+  const n=y.length, d=new Float64Array(n);
+  for(let i=1;i<n-1;i++) d[i]=(y[i+1]-y[i-1])*fs/2;
+  const beats=[];
+  for(const p of peaks){
+    const P=Pf(p), s=Math.round(p-0.5*P*fs); if(s<1 || p>=n-1) continue;
+    let im=s; for(let j=s;j<=p;j++) if(d[j]>d[im]) im=j;
+    let off=0;
+    if(im>0 && im<n-1){ const a=d[im-1],b=d[im],c=d[im+1],den=a-2*b+c; if(den<0) off=clamp(0.5*(a-c)/den,-0.5,0.5); }
+    const f0=Math.max(0,Math.round(p-0.65*P*fs)); let ifoot=f0;
+    for(let j=f0;j<=im;j++) if(y[j]<y[ifoot]) ifoot=j;
+    beats.push({peak:p, fid:im+off, foot:ifoot, amp:y[p]-y[ifoot], corr:NaN, mot:0, ok:false});
+  }
+  return beats;
+}
+
+function zs(a){ const m=mean(a); let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-m; s+=d*d; } s=Math.sqrt(s/a.length)||1; const o=new Float64Array(a.length); for(let i=0;i<a.length;i++) o[i]=(a[i]-m)/s; return o; }
+
+// kvalita každého úderu: korelácia s priemerným tvarom, amplitúda, pohyb
+function beatSQI(y,beats,fs,P,M){
+  const L0=Math.round(0.3*P*fs), L1=Math.round(0.7*P*fs), L=L0+L1;
+  const segs=beats.map(b=>{ const c=Math.round(b.fid); return (c-L0<0 || c+L1>y.length)? null : zs(y.subarray(c-L0,c+L1)); });
+  let use=segs.map(s=>!!s);
+  for(let it=0;it<3;it++){
+    const sel=segs.filter((s,i)=>s && use[i]); if(sel.length<3) break;
+    const avg=new Float64Array(L); for(const s of sel) for(let i=0;i<L;i++) avg[i]+=s[i]/sel.length;
+    const tpl=zs(avg);
+    beats.forEach((b,i)=>{ const s=segs[i]; if(!s){ b.corr=NaN; return; } let d=0; for(let j=0;j<L;j++) d+=s[j]*tpl[j]; b.corr=d/L; });
+    use=beats.map(b=>b.corr>=0.85);
+  }
+  const ma=median(beats.filter((b,i)=>use[i]).map(b=>b.amp));
+  beats.forEach(b=>{
+    let mot=0;
+    if(M){ const c=Math.round(b.fid); for(let j=Math.max(0,c-L0);j<Math.min(M.length,c+L1);j++) if(M[j]>mot) mot=M[j]; }
+    b.mot=mot;
+    b.ok = fin(b.corr) && b.corr>=0.85 && fin(ma) && b.amp>0.3*ma && b.amp<3*ma && mot<MOTION_TH;
+  });
+}
+
+// spresnenie času úderu: zarovnanie každého úderu na priemerný tvar (krížová korelácia
+// so sub-vzorkovou interpoláciou) – využije celý nábeh vlny, nie jeden bod, takže je menej citlivé na šum
+function sampleSeg(y,start,L){
+  const o=new Float64Array(L);
+  for(let j=0;j<L;j++){ const x=start+j, i=Math.floor(x), u=x-i; if(i<0 || i+1>=y.length) return null; o[j]=y[i]+(y[i+1]-y[i])*u; }
+  return o;
+}
+function refineTiming(y,beats,fs,P){
+  const L0=Math.round(0.35*P*fs), L1=Math.round(0.4*P*fs), L=L0+L1, K=Math.max(2,Math.round(0.08*P*fs));
+  for(let it=0;it<3;it++){
+    const avg=new Float64Array(L); let cnt=0;
+    for(const b of beats){ if(!b.ok) continue; const s=sampleSeg(y,b.fid-L0,L); if(!s) continue; const z=zs(s); for(let j=0;j<L;j++) avg[j]+=z[j]; cnt++; }
+    if(cnt<5) return;
+    const tpl=zs(avg);
+    for(const b of beats){
+      if(!b.ok) continue;
+      const cs=[];
+      for(let lag=-K;lag<=K;lag++){ const s=sampleSeg(y,b.fid-L0+lag,L); if(!s){ cs.push(-Infinity); continue; } const z=zs(s); let d=0; for(let j=0;j<L;j++) d+=z[j]*tpl[j]; cs.push(d/L); }
+      let im=0; for(let i=1;i<cs.length;i++) if(cs[i]>cs[im]) im=i;
+      if(im===0 || im===cs.length-1 || !fin(cs[im-1]) || !fin(cs[im+1])) continue;
+      const a=cs[im-1], c0=cs[im], c=cs[im+1], den=a-2*c0+c;
+      const off=den<0? clamp(0.5*(a-c)/den,-0.5,0.5) : 0;
+      b.fid+=(im-K)+off;
+    }
+  }
+}
+
+// intervaly medzi údermi: nn = čistý, irr = nepravidelný, art = artefakt
+function nnPairs(beats,fs){
+  const P=[];
+  for(let k=0;k<beats.length-1;k++){
+    const a=beats[k], b=beats[k+1];
+    P.push({k, t:b.fid/fs, ibi:(b.fid-a.fid)/fs, q:a.ok && b.ok, st:''});
+  }
+  const good=P.filter(p=>p.q && p.ibi>0.3 && p.ibi<2.0);
+  for(let i=0;i<P.length;i++){
+    const p=P[i];
+    if(!p.q || p.ibi<=0.3 || p.ibi>=2.0){ p.st='art'; continue; }
+    const nb=good.filter(g=>Math.abs(g.t-p.t)<=8).map(g=>g.ibi);
+    if(nb.length<3){ p.st='art'; continue; }
+    const med=median(nb), r=p.ibi/med;
+    if(Math.abs(r-1)<=0.2){ p.st='nn'; continue; }
+    if(Math.abs(r-2)<=0.25 || Math.abs(r-0.5)<=0.12){ p.st='art'; continue; }   // vynechaný / zdvojený úder
+    const prev=i>0 && P[i-1].q ? P[i-1].ibi : null;
+    if(prev && Math.abs(p.ibi/prev-1)<=0.2) p.st='nn';  // pomalá zmena (dýchanie), nie extrasystola
+    else p.st='irr';
+  }
+  return P;
+}
+
+function prepare(sig){
+  const n=sig.t.length; if(n<20) return null;
+  const t0=sig.t[0], dur=sig.t[n-1]-t0; if(!(dur>2)) return null;
+  const len=Math.floor(dur*FS)+1;
+  const R=resampleCR(sig.t,sig.r,t0,len,FS), G=resampleCR(sig.t,sig.g,t0,len,FS), B=resampleCR(sig.t,sig.b,t0,len,FS);
+  let M=null;
+  if(sig.mt && sig.mt.length>5){
+    M=new Float64Array(len); let j0=0; const mt=sig.mt, mv=sig.mv;
+    for(let i=0;i<len;i++){
+      const t=t0+i/FS; while(j0<mt.length && mt[j0]<t-0.15) j0++;
+      let mx=0; for(let j=j0;j<mt.length && mt[j]<=t+0.15;j++) if(mv[j]>mx) mx=mv[j];
+      M[i]=mx;
+    }
+  }
+  return {t0,len,R,G,B,M,fps:(n-1)/dur, dur};
+}
+
+function pulseCore(p,opts){
+  const yR=bandpass(neg(p.R),FS,0.5,4), hsR=hrSpectrum(yR,FS);
+  let y=yR, hs=hsR, ch='r';
+  if(opts.tryGreen && mean(p.G)>15){
+    const yG=bandpass(neg(p.G),FS,0.5,4), hsG=hrSpectrum(yG,FS);
+    if(hsG.conc>hsR.conc*1.15){ y=yG; hs=hsG; ch='g'; }
+  }
+  const Pg=1/hs.f, Pf=opts.local? periodFn(y,FS,Pg) : ()=>Pg;
+  const beats=fiducials(y,FS,detectBeats(y,FS,Pf),Pf);
+  beatSQI(y,beats,FS,Pg,p.M);
+  if(opts.refine) refineTiming(y,beats,FS,Pg);
+  return {y,ch,hs,Pg,beats,pairs:nnPairs(beats,FS)};
+}
+
+// rýchla analýza posledných ~10 s počas merania
+function liveAnalysis(sig){
+  const p=prepare(sig); if(!p || p.len<FS*5) return null;
+  const c=pulseCore(p,{tryGreen:false,local:false});
+  const nnP=c.pairs.filter(q=>q.st==='nn');
+  const hrB=nnP.length>=3? 60/median(nnP.map(q=>q.ibi)) : NaN, hrS=60*c.hs.f;
+  const okFrac=c.beats.length? c.beats.filter(b=>b.ok).length/c.beats.length : 0;
+  const agree=fin(hrB) && Math.abs(hrB-hrS)<=6;
+  let q=clamp(0.5*clamp(c.hs.conc/0.45,0,1)+0.5*okFrac,0,1); if(!agree) q*=0.6;
+  return { hr: agree? hrB : hrS, q, y:c.y, beats:c.beats, t0:p.t0 };
+}
+
+function baevsky(nn){
+  if(nn.length<20) return NaN;
+  const lo=pct(nn,0.02), hi=pct(nn,0.98), v=nn.filter(x=>x>=lo && x<=hi), h={};
+  for(const x of v){ const b=Math.floor(x/50); h[b]=(h[b]||0)+1; }
+  let mb=0, mc=0; for(const b in h) if(h[b]>mc){ mc=h[b]; mb=+b; }
+  const Mo=(mb+0.5)*0.05, AMo=100*mc/v.length, MxDMn=(hi-lo)/1000;
+  return MxDMn>0? AMo/(2*Mo*MxDMn) : NaN;
+}
+
+// Lomb-Scargle spektrum HRV (funguje aj s medzerami po vyradených úderoch)
+function lsHRV(t,nn){
+  const n=t.length, mt=mean(t), mx=mean(nn); let sxy=0,sxx=0;
+  for(let i=0;i<n;i++){ sxy+=(t[i]-mt)*(nn[i]-mx); sxx+=(t[i]-mt)**2; }
+  const b=sxx>0? sxy/sxx : 0, x=nn.map((v,i)=>v-mx-b*(t[i]-mt));
+  const df=0.002, freqs=[], P=[];
+  for(let f=0.004; f<=0.5; f+=df){
+    const w=2*Math.PI*f; let s2=0,c2=0;
+    for(let i=0;i<n;i++){ s2+=Math.sin(2*w*t[i]); c2+=Math.cos(2*w*t[i]); }
+    const tau=Math.atan2(s2,c2)/(2*w); let cs=0,ss=0,cc=0,sn=0;
+    for(let i=0;i<n;i++){ const a=w*(t[i]-tau), c=Math.cos(a), s=Math.sin(a); cs+=x[i]*c; ss+=x[i]*s; cc+=c*c; sn+=s*s; }
+    freqs.push(f); P.push(0.5*(cs*cs/(cc||1)+ss*ss/(sn||1)));
+  }
+  const vx=x.reduce((s,v)=>s+v*v,0)/n, tot=P.reduce((s,v)=>s+v,0)*df, sc=tot>0? vx/tot : 0;
+  let lf=0, hf=0;
+  freqs.forEach((f,i)=>{ if(f>=0.04 && f<0.15) lf+=P[i]; else if(f>=0.15 && f<0.4) hf+=P[i]; });
+  lf*=sc*df; hf*=sc*df;
+  return { lf, hf, lfhf: hf>0? lf/hf : NaN, lfnu: 100*lf/(lf+hf), hfnu: 100*hf/(lf+hf) };
+}
+
+function respPeak(x,fs){
+  if(!x || x.length<fs*20) return null;
+  const {freqs,pw}=spectrum(x,fs,0.1,0.6,0.005);
+  const im=argmaxRange(pw,0,pw.length-1); let f=freqs[im];
+  if(im>0 && im<pw.length-1){ const a=pw[im-1],b=pw[im],c=pw[im+1],den=a-2*b+c; if(den<0) f+=0.005*clamp(0.5*(a-c)/den,-0.5,0.5); }
+  let tot=0,sig=0; for(let i=0;i<pw.length;i++){ tot+=pw[i]; if(Math.abs(freqs[i]-f)<=0.03) sig+=pw[i]; }
+  return { f, conc: tot>0? sig/tot : 0 };
+}
+// dych: kombinácia 3 metód (kolísanie základnej línie, amplitúdy a tepu)
+function respRate(p,c,nnT,nn){
+  if(p.dur<28) return {v:NaN,conf:null};
+  const raw=c.ch==='g'? p.G : p.R, est=[];
+  const base=bandpass(neg(raw),FS,0.08,0.7), ds=[];
+  for(let i=0;i<base.length;i+=FS/4) ds.push(base[i]);
+  est.push(respPeak(Float64Array.from(ds),4));
+  const okB=c.beats.filter(b=>b.ok);
+  if(okB.length>=15){
+    const ts=okB.map(b=>b.fid/FS), as=okB.map(b=>b.amp), L=Math.floor((ts[ts.length-1]-ts[0])*4)+1;
+    est.push(respPeak(bandpass(resampleLin(ts,as,ts[0],L,4),4,0.08,0.7),4));
+  }
+  if(nn.length>=15){
+    const L=Math.floor((nnT[nnT.length-1]-nnT[0])*4)+1;
+    est.push(respPeak(bandpass(resampleLin(nnT,nn,nnT[0],L,4),4,0.08,0.7),4));
+  }
+  const g=est.filter(e=>e && e.conc>=0.2).sort((a,b)=>b.conc-a.conc);
+  for(let i=0;i<g.length;i++) for(let j=i+1;j<g.length;j++)
+    if(Math.abs(g[i].f-g[j].f)<=0.05) return { v:60*(g[i].f*g[i].conc+g[j].f*g[j].conc)/(g[i].conc+g[j].conc), conf:'dobrá' };
+  if(g.length && g[0].conc>=0.4) return { v:60*g[0].f, conf:'nízka' };
+  return {v:NaN,conf:null};
+}
+
+// priemerný tvar pulzovej vlny a jeho ukazovatele
+function morphology(p,c){
+  const ym=bandpass(neg(c.ch==='g'? p.G : p.R),FS,0.4,8), segs=[], durs=[];
+  for(const q of c.pairs){
+    if(q.st!=='nn') continue;
+    const s=c.beats[q.k].foot, e=c.beats[q.k+1].foot, L=e-s; if(L<12) continue;
+    const r=new Float64Array(100);
+    for(let i=0;i<100;i++){ const x=i*L/99, j=Math.min(L-1,Math.floor(x)), u=x-j; r[i]=ym[s+j]+(ym[s+j+1]-ym[s+j])*u-(ym[s]+(ym[e]-ym[s])*i/99); }
+    let mn=Infinity, mx=-Infinity; for(const v of r){ if(v<mn) mn=v; if(v>mx) mx=v; }
+    if(!(mx>mn)) continue;
+    for(let i=0;i<100;i++) r[i]=(r[i]-mn)/(mx-mn);
+    segs.push(r); durs.push(L/FS);
+  }
+  if(segs.length<5) return null;
+  let tpl=new Float64Array(100); for(let i=0;i<100;i++) tpl[i]=median(segs.map(s=>s[i]));
+  tpl=smooth(tpl,1);
+  { let mn=Infinity,mx=-Infinity; for(const v of tpl){ if(v<mn)mn=v; if(v>mx)mx=v; } for(let i=0;i<100;i++) tpl[i]=(tpl[i]-mn)/((mx-mn)||1); }
+  const T=median(durs)*1000;
+  let ip=0; for(let i=1;i<100;i++) if(tpl[i]>tpl[ip]) ip=i;
+  let a=ip, b=ip; while(a>0 && tpl[a]>0.5) a--; while(b<99 && tpl[b]>0.5) b++;
+  const s2=smooth(smooth(tpl,2),2), d1=new Float64Array(100), d2=new Float64Array(100);
+  for(let i=1;i<99;i++){ d1[i]=(s2[i+1]-s2[i-1])/2; d2[i]=s2[i+1]-2*s2[i]+s2[i-1]; }
+  let ia=1; for(let i=1;i<=Math.max(1,ip);i++) if(d2[i]>d2[ia]) ia=i;
+  let ib=ia; for(let i=ia;i<=Math.min(98,ip+8);i++) if(d2[i]<d2[ib]) ib=i;
+  const ba=(d2[ia]>0 && d2[ib]<0)? d2[ib]/d2[ia] : NaN;
+  let notch=-1, dia=-1;
+  for(let i=ip+6;i<93;i++){ if(d1[i-1]<0 && d1[i]>=0){ notch=i; for(let j=i+1;j<97;j++){ if(d1[j-1]>0 && d1[j]<=0){ dia=j; break; } } break; } }
+  const valid=ip>=4 && ip<=70;
+  return { tpl:Array.from(tpl), T, ip, notch, dia, n:segs.length,
+    ct: valid? ip/99*T : NaN, ctn: valid? ip/99 : NaN, pw50: valid? (b-a)/99*T : NaN, pw50n: valid? (b-a)/99 : NaN,
+    ba: valid? ba : NaN, ri: dia>0? tpl[dia] : NaN };
+}
+
+// pomer pulzácií červeného a modrého/zeleného kanála (základ pre SpO₂) + perfúzny index
+function spo2Ratio(p,c){
+  const mask=new Uint8Array(p.len); let cnt=0;
+  for(const q of c.pairs){ if(q.st!=='nn') continue; for(let i=c.beats[q.k].foot;i<=c.beats[q.k+1].foot;i++) if(!mask[i]){ mask[i]=1; cnt++; } }
+  const yr=bandpass(neg(p.R),FS,0.5,4);
+  const dcOf=X=>{ let s=0,n=0; for(let i=0;i<p.len;i++) if(mask[i]){ s+=X[i]; n++; } return n? s/n : NaN; };
+  const dcR=dcOf(p.R), amps=[];
+  for(const b of c.beats) if(b.ok){ let mx=-Infinity,mn=Infinity; for(let i=b.foot;i<=b.peak;i++){ if(yr[i]>mx) mx=yr[i]; if(yr[i]<mn) mn=yr[i]; } amps.push(mx-mn); }
+  const pi=amps.length && dcR>0? 100*median(amps)/dcR : NaN;
+  if(cnt<FS*8) return {R:NaN,ch:null,corr:NaN,pi,sat:dcR>245};
+  let best=null;
+  for(const [ch,X] of [['b',p.B],['g',p.G]]){
+    const dc=dcOf(X); if(!(dc>=2)) continue;
+    const yx=bandpass(neg(X),FS,0.5,4); let sxy=0,sxx=0,syy=0;
+    for(let i=0;i<p.len;i++) if(mask[i]){ sxy+=yr[i]*yx[i]; sxx+=yr[i]*yr[i]; syy+=yx[i]*yx[i]; }
+    if(!(sxx>0 && syy>0)) continue;
+    const corr=sxy/Math.sqrt(sxx*syy), k=sxy/sxx, R=k>0? dc/(k*dcR) : NaN;
+    if(!best || corr>best.corr) best={ch,corr,R};
+  }
+  return { R:best? best.R : NaN, ch:best? best.ch : null, corr:best? best.corr : NaN, pi, sat:dcR>245 };
+}
+
+// kompletné vyhodnotenie merania
+function fullAnalysis(sig){
+  const p=prepare(sig);
+  if(!p || p.dur<15) return {error:'Záznam je príliš krátky.'};
+  const c=pulseCore(p,{tryGreen:true,local:true,refine:true}), {beats,pairs}=c;
+  const nnP=pairs.filter(q=>q.st==='nn');
+  if(nnP.length<8) return {error:'Nenašiel som dosť čistých úderov. Polož telefón na stôl, prst prilož jemne a skús znova.', core:c};
+  const nn=nnP.map(q=>q.ibi*1000), nnT=nnP.map(q=>q.t), sd=[];
+  for(let i=0;i<pairs.length-1;i++) if(pairs[i].st==='nn' && pairs[i+1].st==='nn') sd.push((pairs[i+1].ibi-pairs[i].ibi)*1000);
+  const hr=60000/mean(nn);
+  const rmssd=sd.length>=5? Math.sqrt(mean(sd.map(d=>d*d))) : NaN;
+  const sdnn=nn.length>=8? std(nn) : NaN;
+  const pnn50=sd.length>=5? 100*sd.filter(d=>Math.abs(d)>50).length/sd.length : NaN;
+  const sdsd=sd.length>=5? std(sd) : NaN;
+  const sd1=fin(sdsd)? Math.SQRT1_2*sdsd : NaN;
+  const sd2=fin(sdnn)&&fin(sdsd)? Math.sqrt(Math.max(0,2*sdnn*sdnn-0.5*sdsd*sdsd)) : NaN;
+  const ih=nn.map(v=>60000/v), ihs=ih.map((v,i)=>median(ih.slice(Math.max(0,i-2),i+3)));
+  const fr=(p.dur>=110 && nn.length>=80)? lsHRV(nnT,nn) : null;
+  const resp=respRate(p,c,nnT,nn), morph=morphology(p,c), spo=spo2Ratio(p,c);
+  const okB=beats.filter(b=>b.ok).length, accFrac=beats.length? okB/beats.length : 0;
+  const mc=median(beats.filter(b=>fin(b.corr)).map(b=>b.corr))||0;
+  const hrSpec=60*c.hs.f, agree=Math.abs(hrSpec-hr)<=6;
+  let Q=100*(0.5*accFrac+0.3*clamp((mc-0.7)/0.25,0,1)+0.2*clamp(c.hs.conc/0.5,0,1)); if(!agree) Q*=0.75;
+  return {
+    Q, hr, hrSpec, hrMin:Math.min(...ihs), hrMax:Math.max(...ihs), nBeats:beats.length, okBeats:okB, accFrac, corr:mc,
+    irr:pairs.filter(q=>q.st==='irr').length, art:pairs.filter(q=>q.st==='art').length, nPairs:pairs.length,
+    motFrac: beats.length? beats.filter(b=>b.mot>=MOTION_TH).length/beats.length : 0,
+    nn, nnT, rmssd, sdnn, pnn50, sd1, sd2, si:baevsky(nn), fr, resp, morph, spo, fps:p.fps, dur:p.dur, ch:c.ch,
+    sig:{ y:c.y, beats:c.beats.map(b=>({fid:b.fid,peak:b.peak,ok:b.ok})) }
+  };
+}
+//DSP-END
+
+// ======================================================================
+//  ODHADY ZÁVISLÉ OD KALIBRÁCIE (SpO₂, tlak)
+// ======================================================================
+function linFit(xs,ys){ const mx=mean(xs), my=mean(ys); let sxy=0,sxx=0; for(let i=0;i<xs.length;i++){ sxy+=(xs[i]-mx)*(ys[i]-my); sxx+=(xs[i]-mx)**2; } const b=sxx>0? sxy/sxx : 0; return {a:my-b*mx,b}; }
+function rmse(e){ return Math.sqrt(mean(e.map(v=>v*v))); }
+
+function spo2Est(rec,hist){
+  if(!fin(rec.spoR) || !(rec.spoCorr>=0.4)) return {v:null, why:'Pulzácia v modrom/zelenom kanáli je príliš slabá.'};
+  const cal=hist.filter(h=>h.id!==rec.id && h.ref && fin(h.ref.spo) && fin(h.spoR) && h.spoCh===rec.spoCh && h.spoCorr>=0.4);
+  let A=110, B=25, mode='bez kalibrácie', err=null;
+  if(cal.length){
+    const xs=cal.map(h=>h.spoR), ys=cal.map(h=>h.ref.spo);
+    if(cal.length>=3 && Math.max(...ys)-Math.min(...ys)>=4){ const f=linFit(xs,ys); if(f.b<0){ A=f.a; B=-f.b; mode='lineárna kalibrácia'; } }
+    if(mode==='bez kalibrácie'){ A=mean(ys.map((y,i)=>y+B*xs[i])); mode='kalibrácia posunom'; }
+    if(cal.length>=3){ const e=ys.map((y,i)=>{ const o=ys.map((yy,j)=>yy+B*xs[j]).filter((_,j)=>j!==i); return (mean(o)-B*xs[i])-y; }); err=rmse(e); }
+  }
+  const raw=A-B*rec.spoR;
+  return { v:clamp(raw,70,100), raw, out: raw<85 || raw>101, n:cal.length, mode, err };
+}
+
+const BP_FEATS=h=>[h.hr,h.ctn,h.pw50n,h.ba];
+function solveLin(A,b){
+  const n=b.length, M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    [M[c],M[p]]=[M[p],M[c]]; if(Math.abs(M[c][c])<1e-12) return null;
+    for(let r=0;r<n;r++){ if(r===c) continue; const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; }
+  }
+  return M.map((r,i)=>r[n]/r[i]);
+}
+function ridgeModel(train,key,lambda){
+  const X=train.map(BP_FEATS), y=train.map(h=>h.ref[key]), p=4;
+  const mu=[...Array(p)].map((_,j)=>mean(X.map(r=>r[j]))), sg=[...Array(p)].map((_,j)=>std(X.map(r=>r[j]))||1);
+  const Z=X.map(r=>r.map((v,j)=>(v-mu[j])/sg[j])), ym=mean(y);
+  const A=[...Array(p)].map((_,i)=>[...Array(p)].map((_,j)=>Z.reduce((s,r)=>s+r[i]*r[j],0)+(i===j?lambda:0)));
+  const bv=[...Array(p)].map((_,i)=>Z.reduce((s,r,k)=>s+r[i]*(y[k]-ym),0));
+  const beta=solveLin(A,bv); if(!beta) return null;
+  return x=>ym+BP_FEATS(x).reduce((s,v,j)=>s+beta[j]*(v-mu[j])/sg[j],0);
+}
+function bpOffset(train){
+  const s=mean(train.map(h=>h.ref.sys-0.4*h.hr)), d=mean(train.map(h=>h.ref.dia-0.3*h.hr));
+  return x=>[s+0.4*x.hr, d+0.3*x.hr];
+}
+function bpRidge(train){
+  const ms=ridgeModel(train,'sys',2), md=ridgeModel(train,'dia',2);
+  return (ms&&md)? x=>[ms(x),md(x)] : null;
+}
+function loo(cal,builder){
+  const es=[], ed=[];
+  for(let i=0;i<cal.length;i++){ const m=builder(cal.filter((_,j)=>j!==i)); if(!m) return null; const [s,d]=m(cal[i]); es.push(s-cal[i].ref.sys); ed.push(d-cal[i].ref.dia); }
+  return {sys:rmse(es), dia:rmse(ed)};
+}
+function bpEst(rec,hist){
+  if(!fin(rec.hr) || rec.legacy) return {v:null,n:0};
+  const cal=hist.filter(h=>h.id!==rec.id && h.ref && fin(h.ref.sys) && fin(h.ref.dia) && fin(h.hr));
+  if(!cal.length) return {v:null,n:0};
+  let model='posun podľa tepu', m=bpOffset(cal), err=cal.length>=3? loo(cal,bpOffset) : null;
+  const cf=cal.filter(h=>BP_FEATS(h).every(fin));
+  if(cf.length>=6 && BP_FEATS(rec).every(fin)){
+    const e2=loo(cf,bpRidge), mr=bpRidge(cf);
+    if(e2 && mr && (!err || e2.sys+e2.dia < err.sys+err.dia)){ m=mr; err=e2; model='osobný regresný model'; }
+  }
+  const [s,d]=m(rec);
+  return { v:[s,d], out: s<80||s>200||d<40||d>130||d>=s, n:cal.length, model, err };
+}
+
+// ======================================================================
+//  VYHODNOTENIE (text)
+// ======================================================================
+const CTX={rano:'Ráno po zobudení',pokoj:'V pokoji',vecer:'Pred spaním',namaha:'Po námahe',stres:'Pri strese',ine:'Iné'};
+const POS={sed:'Sedím',lah:'Ležím',stoj:'Stojím'};
+const REST_CTX=['rano','pokoj','vecer'];
+
+function baseline(rec,hist){
+  const ref=hist.filter(h=>h.id!==rec.id && !h.legacy && h.ctx===rec.ctx && h.ts<rec.ts && rec.ts-h.ts<30*864e5 && (h.q||0)>=50 && fin(h.rmssd) && h.rmssd>0 && fin(h.hr));
+  if(ref.length<4) return {n:ref.length};
+  const ln=ref.map(h=>Math.log(h.rmssd)), hr=ref.map(h=>h.hr);
+  return { n:ref.length, lnMean:mean(ln), lnSd:Math.max(0.08,std(ln)), hrMean:mean(hr), hrSd:Math.max(2,std(hr)) };
+}
+
+function interpret(rec,hist){
+  const out=[], add=(lvl,t)=>out.push({lvl,t}), R=Math.round;
+  if(rec.legacy){ add('info','Staršie meranie z prvej verzie appky, obsahuje len základné hodnoty.'); return out; }
+  if(rec.q<40) add('bad','Kvalita signálu je nízka ('+rec.q+' %). Hodnoty ber s veľkou rezervou a meranie zopakuj: telefón polož na stôl, prst prilož jemne a ruky si zahrej.');
+  else if(rec.q<60) add('warn','Kvalita signálu je priemerná ('+rec.q+' %). Tep je pravdepodobne v poriadku, HRV a ostatné hodnoty sú menej spoľahlivé.');
+  else add('ok','Kvalita signálu je '+(rec.q>=80?'výborná':'dobrá')+' ('+rec.q+' %), použitých '+rec.accPct+' % úderov.');
+
+  if(fin(rec.hr)){
+    const h=R(rec.hr);
+    if(rec.ctx==='namaha') add('info','Meranie po námahe. Tep '+h+' bpm porovnávam len s meraniami v rovnakej situácii, rýchly pokles tepu po záťaži je dobrý znak kondície.');
+    else if(h<40) add('warn','Veľmi nízky tep ('+h+' bpm). U trénovaných športovcov môže byť normálny. Ak máš závraty, slabosť alebo mdloby, poraď sa s lekárom.');
+    else if(h<60) add('ok','Nižší pokojový tep ('+h+' bpm), u športovo aktívnych ľudí bežný.');
+    else if(h<=100) add('ok','Tep '+h+' bpm je v bežnom pokojovom rozmedzí (60–100 bpm).');
+    else add('warn','Tep '+h+' bpm je na pokoj vysoký. Príčinou môže byť námaha, stres, kofeín, horúčka alebo dehydratácia. Ak sa to v pokoji opakuje, poraď sa s lekárom.');
+  }
+
+  const bl=baseline(rec,hist);
+  if(fin(bl.lnMean) && fin(rec.rmssd) && rec.rmssd>0){
+    const z=(Math.log(rec.rmssd)-bl.lnMean)/bl.lnSd, avg=R(Math.exp(bl.lnMean));
+    if(z<-1) add('warn','HRV ('+R(rec.rmssd)+' ms) je nižšia ako tvoj bežný stav v tejto situácii (~'+avg+' ms). Býva to po zlom spánku, strese, alkohole, ťažkom tréningu alebo pri nastupujúcej chorobe.');
+    else if(z>1) add('ok','HRV ('+R(rec.rmssd)+' ms) je vyššia ako zvyčajne (~'+avg+' ms). Telo je skôr oddýchnuté, vplyv môže mať aj pomalé dýchanie.');
+    else add('ok','HRV ('+R(rec.rmssd)+' ms) je v rámci tvojho bežného rozsahu (~'+avg+' ms, z '+bl.n+' meraní).');
+    if(fin(rec.hr) && rec.hr-bl.hrMean>Math.max(5,bl.hrSd)) add('info','Tep je o '+R(rec.hr-bl.hrMean)+' bpm vyšší ako tvoj priemer v tejto situácii.');
+    else if(fin(rec.hr) && bl.hrMean-rec.hr>Math.max(5,bl.hrSd)) add('info','Tep je o '+R(bl.hrMean-rec.hr)+' bpm nižší ako tvoj priemer v tejto situácii.');
+  } else if(fin(rec.rmssd)) {
+    add('info','RMSSD '+R(rec.rmssd)+' ms. U zdravých dospelých sa pri krátkom meraní najčastejšie pohybuje zhruba 20–75 ms a s vekom klesá. Dôležitejší je tvoj vlastný trend: po '+Math.max(0,4-bl.n)+' ďalších kvalitných meraniach v situácii „'+(CTX[rec.ctx]||'')+'“ ti ukážem porovnanie s tvojím normálom.');
+  }
+
+  const base=(rec.irr||0)+(rec.nnCount||0);
+  if(base>0 && rec.irr>0){
+    const pc=100*rec.irr/base;
+    if(pc>10 && rec.q>=60) add('warn','Zachytil som viac nepravidelných intervalov ('+rec.irr+', '+R(pc)+' %). Môže ísť o pohyb, ale aj o extrasystoly alebo poruchu rytmu. Ak sa to opakuje alebo máš búšenie srdca, závraty či dýchavičnosť, choď k lekárovi, na rytmus je potrebné EKG.');
+    else add('info',rec.irr+' nepravidelný interval'+(rec.irr===1?'':(rec.irr<5?'y':'ov'))+'. Ojedinelé predčasné údery sú bežné aj u zdravých ľudí.');
+  } else if(base>0) add('ok','Rytmus bol počas merania pravidelný.');
+
+  if(fin(rec.si) && rec.dur>=55){
+    if(rec.si>150) add('info','Index napätia (Baevsky) '+R(rec.si)+' je zvýšený, prevláda sympatikus (stres, námaha, kofeín, únava).');
+    else if(rec.si<50) add('info','Index napätia (Baevsky) '+R(rec.si)+' je nízky, typické pre uvoľnený stav alebo vysokú HRV.');
+    else add('ok','Index napätia (Baevsky) '+R(rec.si)+' je v bežnom rozmedzí (≈50–150).');
+  }
+  if(fin(rec.resp)) add(rec.resp>=10 && rec.resp<=22?'ok':'info','Dychová frekvencia približne '+R(rec.resp)+' /min ('+(rec.respConf==='dobrá'?'metódy sa zhodli':'neistý odhad')+'). V pokoji je bežných 12–20 /min.');
+  if(rec.dur<60) add('info','Pri 30 s meraní je HRV menej presná, odporúčam 60–120 s.');
+  if(rec.motion>0.1) add('warn','Počas merania som zaznamenal pohyb ('+R(rec.motion*100)+' % úderov), tie som vyradil.');
+  return out;
+}
+
+// ======================================================================
+//  UI POMÔCKY
+// ======================================================================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function f(v,d=0){ return (v===null||v===undefined||!fin(+v))? '–' : (+v).toFixed(d).replace('.',','); }
+function plural(n,a,b,c){ return n+' '+(n===1?a:(n>=2&&n<=4)?b:c); }
+function rN(v,d){ return fin(v)? +v.toFixed(d) : null; }
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2600); }
+function dt(ts,withYear){ return new Date(ts).toLocaleString('sk-SK',{day:'numeric',month:'numeric',...(withYear?{year:'numeric'}:{}),hour:'2-digit',minute:'2-digit'}); }
+function qColor(q){ return q>=80?'var(--ok)':q>=60?'#9bd36a':q>=40?'var(--warn)':'var(--bad)'; }
+function qName(q){ return q>=80?'výborná':q>=60?'dobrá':q>=40?'slabá':'nízka'; }
+
+function cvs(c){
+  const dpr=window.devicePixelRatio||1, w=c.clientWidth||300, h=c.clientHeight||120;
+  if(c.width!==Math.round(w*dpr) || c.height!==Math.round(h*dpr)){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); }
+  const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h); return {g,w,h};
+}
+function niceTicks(lo,hi,n){
+  const span=(hi-lo)||1, s0=span/n, mag=10**Math.floor(Math.log10(s0)), r=s0/mag, step=(r>=5?5:r>=2?2:1)*mag, out=[];
+  for(let v=Math.ceil(lo/step)*step; v<=hi+1e-9; v+=step) out.push(+v.toFixed(8)); return out;
+}
+function chart(c,o){
+  const {g,w,h}=cvs(c), L=o.padL??36, Rp=o.padR??8, T=8, B=o.xTicks===false? 6 : 20;
+  const X=v=>L+(v-o.xmin)/((o.xmax-o.xmin)||1)*(w-L-Rp), Y=v=>T+(1-(v-o.ymin)/((o.ymax-o.ymin)||1))*(h-T-B);
+  g.font='10px -apple-system,system-ui,sans-serif'; g.lineWidth=1;
+  if(o.yTicks!==false) for(const v of niceTicks(o.ymin,o.ymax,4)){ const y=Y(v); g.strokeStyle='#232a34'; g.beginPath(); g.moveTo(L,y); g.lineTo(w-Rp,y); g.stroke(); g.fillStyle='#7d8796'; g.textAlign='right'; g.textBaseline='middle'; g.fillText(o.yFmt? o.yFmt(v) : v, L-5, y); }
+  if(o.xTicks!==false) for(const v of niceTicks(o.xmin,o.xmax,o.xn||5)){ g.fillStyle='#7d8796'; g.textAlign='center'; g.textBaseline='top'; g.fillText(o.xFmt? o.xFmt(v) : v, X(v), h-B+5); }
+  if(o.pre) o.pre(g,X,Y,w,h);
+  for(const s of o.series||[]){
+    g.strokeStyle=s.color; g.fillStyle=s.color; g.lineWidth=s.lw||1.8; g.lineJoin='round';
+    if(s.line!==false){ g.beginPath(); let pen=false; for(let i=0;i<s.x.length;i++){ const y=s.y[i]; if(y===null||!fin(y)){ pen=false; continue; } const px=X(s.x[i]), py=Y(y); if(pen) g.lineTo(px,py); else { g.moveTo(px,py); pen=true; } } g.stroke(); }
+    if(s.dots){ for(let i=0;i<s.x.length;i++){ const y=s.y[i]; if(y===null||!fin(y)) continue; g.beginPath(); g.arc(X(s.x[i]),Y(y),s.dots,0,7); g.fill(); } }
+  }
+  if(o.post) o.post(g,X,Y,w,h);
+}
+function range(a,padFrac=0.08,minSpan=1){ const v=a.filter(fin); if(!v.length) return [0,1]; let lo=Math.min(...v), hi=Math.max(...v); if(hi-lo<minSpan){ const m=(hi+lo)/2; lo=m-minSpan/2; hi=m+minSpan/2; } const p=(hi-lo)*padFrac; return [lo-p,hi+p]; }
+
+// ======================================================================
+//  ÚLOŽISKO
+// ======================================================================
+const KEY='pulz_hist_v2', SKEY='pulz_settings_v2';
+function loadJSON(k,def){ try{ const v=JSON.parse(localStorage.getItem(k)); return v??def; }catch(e){ return def; } }
+let HIST=loadJSON(KEY,[]);
+let SET=Object.assign({dur:60,ctx:'pokoj',pos:'sed'},loadJSON(SKEY,{}));
+function saveHist(){ HIST.sort((a,b)=>b.ts-a.ts); try{ localStorage.setItem(KEY,JSON.stringify(HIST)); return true; }catch(e){ toast('Uloženie zlyhalo – plná pamäť prehliadača?'); return false; } }
+function saveSet(){ try{ localStorage.setItem(SKEY,JSON.stringify(SET)); }catch(e){} }
+(function migrate(){
+  try{
+    if(localStorage.getItem('pulz_migrated')) return;
+    const old=JSON.parse(localStorage.getItem('tep_history_v1')||'null');
+    if(Array.isArray(old)) for(const r of old) if(!HIST.some(h=>h.id==='v1'+r.ts)) HIST.push({id:'v1'+r.ts,ts:r.ts,hr:r.bpm,rmssd:r.rmssd,sdnn:r.sdnn,resp:r.resp,q:r.q,ctx:'pokoj',pos:'sed',dur:45,legacy:true});
+    saveHist(); localStorage.setItem('pulz_migrated','1');
+  }catch(e){}
+})();
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+
+function makeRecord(a,meta){
+  const m=a.morph||{}, fr=a.fr||{};
+  return {
+    id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts:Date.now(),
+    dur:Math.round(a.dur), ctx:meta.ctx, pos:meta.pos, fps:rN(a.fps,1), ch:a.ch, restarts:meta.restarts||0,
+    q:Math.round(a.Q), hr:rN(a.hr,1), hrMin:rN(a.hrMin,0), hrMax:rN(a.hrMax,0), nBeats:a.nBeats, accPct:Math.round(a.accFrac*100),
+    irr:a.irr, art:a.art, nnCount:a.nn.length, motion:rN(a.motFrac,2), motionSensor:!!meta.motionOn,
+    rmssd:rN(a.rmssd,1), sdnn:rN(a.sdnn,1), pnn50:rN(a.pnn50,1), sd1:rN(a.sd1,1), sd2:rN(a.sd2,1), si:rN(a.si,0),
+    lf:rN(fr.lf,0), hf:rN(fr.hf,0), lfhf:rN(fr.lfhf,2), lfnu:rN(fr.lfnu,0), hfnu:rN(fr.hfnu,0),
+    resp:rN(a.resp.v,1), respConf:a.resp.conf, pi:rN(a.spo.pi,2), sat:!!a.spo.sat,
+    spoR:rN(a.spo.R,4), spoCh:a.spo.ch, spoCorr:rN(a.spo.corr,2),
+    ct:rN(m.ct,0), ctn:rN(m.ctn,3), pw50:rN(m.pw50,0), pw50n:rN(m.pw50n,3), ba:rN(m.ba,2), ri:rN(m.ri,2),
+    tpl:m.tpl? m.tpl.map(v=>Math.round(v*1000)) : null, tplIp:m.ip, tplNotch:m.notch, tplDia:m.dia,
+    nn:a.nn.map(v=>Math.round(v)), nnT:a.nnT.map(v=>Math.round(v*100)),
+    ref:null, note:''
+  };
+}
+
+// ======================================================================
+//  ZOBRAZENIE VÝSLEDKU
+// ======================================================================
+function tile(v,unit,label,cls,badge){ return `<div class="tile ${cls||''}"><div class="v">${v}${unit?`<span>${unit}</span>`:''}</div><div class="l">${label}${badge||''}</div></div>`; }
+function met(v,unit,label,hint){ return `<div class="m"><div class="v">${v}${unit&&v!=='–'?`<span>${unit}</span>`:''}</div><div class="l">${label}</div>${hint?`<div class="h">${hint}</div>`:''}</div>`; }
+
+function renderResult(rec,el,opts={}){
+  const spo=spo2Est(rec,HIST), bp=bpEst(rec,HIST), ev=interpret(rec,HIST), L=rec.legacy, uid=rec.id;
+  const EXP='<span class="badge b-exp">NEPRESNÉ</span>';
+  let h='';
+  h+=`<div class="card"><div class="row between"><div><b>${dt(rec.ts,true)}</b><div class="small dim">${esc(CTX[rec.ctx]||'')} · ${esc(POS[rec.pos]||'')} · ${rec.dur||'–'} s</div></div>
+      <span class="badge" style="background:${qColor(rec.q)}22;color:${qColor(rec.q)}">kvalita ${f(rec.q)} %</span></div>
+      <div class="hero" style="margin-top:12px">
+        ${tile(f(rec.hr),'bpm','Tep','main')}
+        ${tile(f(rec.rmssd),'ms','HRV (RMSSD)')}
+        ${tile(f(rec.resp),'/min','Dych'+(rec.respConf==='nízka'?' · neistý':''))}
+        ${tile(spo.v===null||spo.out?'–':f(spo.v),'%','SpO₂','',EXP)}
+        ${tile(bp.v&&!bp.out?f(bp.v[0])+'/'+f(bp.v[1]):'–','mmHg','Krvný tlak','',EXP)}
+        ${tile(f(rec.si),'','Index napätia')}
+      </div>
+      ${opts.unsaved?`<div class="note w">Kvalita je nízka, preto meranie nebolo uložené automaticky.</div><div class="row" style="margin-top:10px"><button class="btn2" id="saveAnyway-${uid}">Uložiť napriek tomu</button><button class="btn2" id="discard-${uid}">Zahodiť</button></div>`:''}
+    </div>`;
+
+  h+=`<div class="card"><h2>Vyhodnotenie</h2>${ev.map(e=>`<div class="ev ${e.lvl}"><i></i><div>${esc(e.t)}</div></div>`).join('')}</div>`;
+
+  if(!L){
+    h+=`<div class="card"><h2>Srdcový rytmus</h2><div class="mgrid">
+      ${met(f(rec.hr,1),'bpm','Priemerný tep','z čistých intervalov')}
+      ${met(f(rec.hrMin)+'–'+f(rec.hrMax),'bpm','Rozsah tepu','minimum – maximum (5 úderov)')}
+      ${met(f(rec.nBeats),'','Nájdené údery',f(rec.accPct)+' % použitých')}
+      ${met(f(rec.irr),'','Nepravidelné intervaly','artefakty: '+f(rec.art))}
+    </div><canvas class="chs" id="tacho-${uid}"></canvas><div class="legend"><span><i style="background:var(--acc)"></i>interval medzi údermi (ms) v čase (s)</span></div></div>`;
+
+    h+=`<div class="card"><h2>Variabilita srdcového rytmu (HRV)</h2><div class="mgrid">
+      ${met(f(rec.rmssd,1),'ms','RMSSD','krátkodobá variabilita, odráža regeneráciu (parasympatikus)')}
+      ${met(fin(rec.rmssd)&&rec.rmssd>0?f(Math.log(rec.rmssd),2):'–','','ln RMSSD','vhodnejšie na sledovanie trendu')}
+      ${met(f(rec.sdnn,1),'ms','SDNN','celková variabilita počas merania')}
+      ${met(f(rec.pnn50,1),'%','pNN50','podiel susedných intervalov s rozdielom > 50 ms')}
+      ${met(f(rec.sd1,1),'ms','SD1 (Poincaré)','krátkodobá variabilita')}
+      ${met(f(rec.sd2,1),'ms','SD2 (Poincaré)','dlhodobejšia variabilita')}
+      ${met(f(rec.si),'','Index napätia','Baevsky; ≈50–150 bežné, vyššie = stres')}
+      ${met(fin(rec.lfhf)?f(rec.lfhf,2):'–','','LF/HF',fin(rec.lfhf)?'LF '+f(rec.lfnu)+' n.u. · HF '+f(rec.hfnu)+' n.u.':'len pri meraní ≥ 2 min')}
+    </div><canvas class="sq" id="poin-${uid}"></canvas><div class="legend"><span>Poincarého graf: interval n (os x) proti intervalu n+1 (os y). Užšia elipsa znamená menšiu variabilitu.</span></div></div>`;
+
+    h+=`<div class="card"><h2>Pulzová vlna</h2>${rec.tpl?`<canvas class="ch" id="tpl-${uid}"></canvas><div class="legend"><span><i style="background:var(--acc)"></i>priemerný tvar úderu</span><span><i style="background:var(--info)"></i>2. derivácia (APG)</span></div>`:'<p class="dim small">Tvar vlny sa nepodarilo spoľahlivo určiť.</p>'}
+      <div class="mgrid" style="margin-top:10px">
+      ${met(f(rec.pi,2),'%','Perfúzny index','relatívna sila pulzu v prste, neporovnávaj s oxymetrom')}
+      ${met(f(rec.ct),'ms','Čas nábehu','od začiatku úderu po vrchol vlny')}
+      ${met(f(rec.pw50),'ms','Šírka vlny (50 %)','šírka v polovici výšky')}
+      ${met(f(rec.ba,2),'','b/a (APG)','zápornejšie býva pri pružnejších cievach, len orientačne')}
+      ${met(fin(rec.ri)?f(rec.ri*100):'–','%','Reflexný index',fin(rec.ri)?'diastolická vlna voči systolickej':'dikrotický zárez nie je zreteľný')}
+      ${met(rec.ch==='g'?'zelený':'červený','','Použitý kanál','farba s najlepším signálom')}
+    </div><p class="small dim" style="margin:0">Tvar vlny závisí od tlaku prsta, teploty rúk a kamery. Porovnávaj len svoje merania medzi sebou.</p></div>`;
+  }
+
+  // experimentálne
+  let spoTxt;
+  if(spo.v===null) spoTxt=`<p class="small">${esc(spo.why||'Nedá sa určiť.')}</p>`;
+  else if(spo.out) spoTxt=`<p class="small">Vypočítaná hodnota (${f(spo.raw)} %) je mimo zmysluplného rozsahu, bez kalibrácie oxymetrom sa nedá použiť.</p>`;
+  else spoTxt=`<p><b style="font-size:22px">${f(spo.v)} %</b> ${EXP}</p>`;
+  h+=`<div class="card"><h2>Experimentálne odhady</h2>
+    <h3>SpO₂ (saturácia kyslíkom)</h3>${spoTxt}
+    <div class="small dim">Pomer R = ${f(rec.spoR,3)} · kanál ${rec.spoCh==='b'?'modrý':rec.spoCh==='g'?'zelený':'–'} · zhoda kanálov ${f(rec.spoCorr,2)} · ${esc(spo.mode||'')}${spo.n?' ('+spo.n+' ref.)':''}${spo.err!=null?' · chyba kalibrácie ±'+f(spo.err,1)+' %':''}</div>
+    <div class="note w">Kamera nemá infračervené svetlo, ktoré oxymetre na SpO₂ potrebujú. Toto číslo nie je spoľahlivé a nesmie slúžiť na zdravotné rozhodnutia. Pri dýchavičnosti alebo podozrení na nízku saturáciu použi skutočný oxymeter.</div>
+    <h3 style="margin-top:16px">Krvný tlak</h3>
+    ${bp.v? (bp.out? `<p class="small">Odhad vyšiel mimo zmysluplného rozsahu (${f(bp.v[0])}/${f(bp.v[1])}), treba viac kalibrácií.</p>` : `<p><b style="font-size:22px">${f(bp.v[0])}/${f(bp.v[1])} mmHg</b> ${EXP}</p>`)+`<div class="small dim">${esc(bp.model)} · ${plural(bp.n,'kalibrácia','kalibrácie','kalibrácií')}${bp.err?' · skutočná chyba na tvojich dátach ±'+f(bp.err.sys)+'/±'+f(bp.err.dia)+' mmHg':' · presnosť zatiaľ neznáma (treba aspoň 3 kalibrácie)'}</div>`
+      : `<p class="small">Bez kalibrácie tlakomerom sa tlak z kamery odhadnúť nedá. Zadaj referenciu z tlakomera (nižšie) aspoň pri jednom meraní.</p>`}
+    <div class="note w">Odhad tlaku z prsta sleduje najmä zmeny tepu a tvaru vlny a skutočný tlak môže byť úplne iný. Vysoký tlak touto appkou neodhalíš, na meranie tlaku používaj tlakomer.</div>
+  </div>`;
+
+  if(!L){
+    h+=`<div class="card"><h2>Kvalita a technické údaje</h2><div class="mgrid">
+      ${met(f(rec.q),'%','Kvalita signálu',qName(rec.q))}
+      ${met(f(rec.accPct),'%','Použité údery','zhoda s priemerným tvarom ≥ 0,85')}
+      ${met(rec.motionSensor?f((rec.motion||0)*100):'–','%','Údery s pohybom',rec.motionSensor?'vyradené podľa akcelerometra':'senzor pohybu nepovolený')}
+      ${met(f(rec.fps,1),'fps','Snímková frekvencia',rec.sat?'pozor: obraz bol presvetlený':'kamera')}
+    </div>${opts.sig?`<canvas class="ch" id="sig-${uid}"></canvas><div class="legend"><span><i style="background:var(--acc)"></i>filtrovaný signál</span><span><i style="background:var(--ok)"></i>použitý úder</span><span><i style="background:#6b7280"></i>vyradený</span></div>`:''}</div>`;
+  }
+
+  if(!opts.unsaved){
+    const r=rec.ref||{};
+    h+=`<div class="card"><h2>Referenčné hodnoty a poznámka</h2>
+      <p class="small dim">Ak si tesne pred alebo po meraní zmeral tlak tlakomerom alebo SpO₂ oxymetrom, zadaj to sem. Hodnoty slúžia na kalibráciu odhadov.</p>
+      <div class="three"><label class="f">SYS<input type="number" inputmode="numeric" id="rs-${uid}" value="${r.sys??''}" placeholder="120"></label>
+      <label class="f">DIA<input type="number" inputmode="numeric" id="rd-${uid}" value="${r.dia??''}" placeholder="80"></label>
+      <label class="f">SpO₂ %<input type="number" inputmode="numeric" id="ro-${uid}" value="${r.spo??''}" placeholder="98"></label></div>
+      <label class="f">Poznámka<input type="text" id="rn-${uid}" value="${esc(rec.note||'')}" placeholder="napr. po káve, zle som spal…"></label>
+      <button class="btn2" style="margin-top:12px;width:100%" id="rsave-${uid}">Uložiť</button></div>`;
+  }
+  el.innerHTML=h;
+
+  requestAnimationFrame(()=>drawResultCharts(rec,opts));
+  const sv=$('rsave-'+uid);
+  if(sv) sv.onclick=()=>{
+    const num=id=>{ const v=parseFloat(($(id).value||'').replace(',','.')); return fin(v)? v : null; };
+    const s=num('rs-'+uid), d=num('rd-'+uid), o=num('ro-'+uid);
+    if((s===null)!==(d===null)){ toast('Zadaj SYS aj DIA.'); return; }
+    if(s!==null && !(s>=70&&s<=250&&d>=30&&d<=150&&d<s)){ toast('Skontroluj hodnoty tlaku.'); return; }
+    if(o!==null && !(o>=70&&o<=100)){ toast('SpO₂ musí byť 70–100 %.'); return; }
+    const target=HIST.find(x=>x.id===rec.id); if(!target){ toast('Meranie nie je uložené.'); return; }
+    target.ref=(s===null&&o===null)? null : {sys:s,dia:d,spo:o};
+    target.note=$('rn-'+uid).value.slice(0,200);
+    saveHist(); toast('Uložené'); renderResult(target,el,opts); renderHistory(); renderCalib();
+  };
+  const sa=$('saveAnyway-'+uid);
+  if(sa) sa.onclick=()=>{ HIST.push(rec); saveHist(); renderHistory(); renderResult(rec,el,{sig:opts.sig}); toast('Uložené'); };
+  const ds=$('discard-'+uid);
+  if(ds) ds.onclick=()=>{ el.innerHTML=''; toast('Meranie zahodené'); };
+}
+
+function drawResultCharts(rec,opts){
+  const uid=rec.id;
+  const tc=$('tacho-'+uid);
+  if(tc && rec.nn && rec.nn.length){
+    const x=rec.nnT.map(v=>v/100), y=rec.nn, [lo,hi]=range(y,0.15,60);
+    chart(tc,{xmin:Math.min(...x),xmax:Math.max(...x),ymin:lo,ymax:hi,xFmt:v=>v+' s',series:[{x,y,color:'#ff4d5e',lw:1.6,dots:2}]});
+  }
+  const pc=$('poin-'+uid);
+  if(pc && rec.nn && rec.nn.length>3){
+    const xs=[],ys=[];
+    for(let i=0;i<rec.nn.length-1;i++){ if(rec.nnT[i+1]-rec.nnT[i]<=rec.nn[i+1]/10*1.5){ xs.push(rec.nn[i]); ys.push(rec.nn[i+1]); } }
+    const mm=mean(rec.nn), ext=fin(rec.sd2)? 1.25*rec.sd2 : 0, all=xs.concat(ys,[mm-ext,mm+ext]), [lo,hi]=range(all,0.1,80);
+        chart(pc,{xmin:lo,xmax:hi,ymin:lo,ymax:hi,padL:40,series:[{x:xs,y:ys,color:'rgba(255,77,94,.75)',line:false,dots:2.6}],
+      pre:(g,X,Y)=>{ g.strokeStyle='#3a4250'; g.setLineDash([4,4]); g.beginPath(); g.moveTo(X(lo),Y(lo)); g.lineTo(X(hi),Y(hi)); g.stroke(); g.setLineDash([]); },
+      post:(g,X,Y)=>{
+        if(!fin(rec.sd1)||!fin(rec.sd2)) return;
+        const m=mean(rec.nn), k=Math.SQRT1_2; g.strokeStyle='#5aa9ff'; g.lineWidth=1.5; g.beginPath();
+        for(let i=0;i<=72;i++){ const th=i/72*2*Math.PI, u=rec.sd2*Math.cos(th), v=rec.sd1*Math.sin(th), px=X(m+k*(u-v)), py=Y(m+k*(u+v)); i? g.lineTo(px,py) : g.moveTo(px,py); }
+        g.stroke();
+      }});
+  }
+  const tp=$('tpl-'+uid);
+  if(tp && rec.tpl){
+    const y=rec.tpl.map(v=>v/1000), T=fin(rec.ct)&&fin(rec.ctn)&&rec.ctn>0? rec.ct/rec.ctn : 1000, x=y.map((_,i)=>i/99*T);
+    const s=smooth(smooth(Float64Array.from(y),2),2), d2=[0]; for(let i=1;i<99;i++) d2.push(s[i+1]-2*s[i]+s[i-1]); d2.push(0);
+    const m=Math.max(...d2.map(Math.abs))||1, d2s=d2.map(v=>0.5+0.45*v/m);
+    chart(tp,{xmin:0,xmax:T,ymin:-0.05,ymax:1.08,yTicks:false,padL:8,xn:3,xFmt:v=>v+' ms',series:[{x,y:d2s,color:'rgba(90,169,255,.7)',lw:1.2},{x,y,color:'#ff4d5e',lw:2.4}],
+      post:(g,X,Y)=>{
+        const mark=(i,lab)=>{ if(!(i>=0)) return; g.fillStyle='#e9edf2'; g.beginPath(); g.arc(X(x[i]),Y(y[i]),3.5,0,7); g.fill(); g.font='10px -apple-system,system-ui'; g.textAlign='center'; g.fillText(lab,X(x[i]),Y(y[i])-9); };
+        mark(rec.tplIp,'systola'); if(rec.tplNotch>0) mark(rec.tplNotch,'zárez'); if(rec.tplDia>0) mark(rec.tplDia,'diastola');
+      }});
+  }
+  const sc=$('sig-'+uid);
+  if(sc && opts.sig){
+    const y=opts.sig.y, n=y.length, step=Math.max(1,Math.floor(n/1500)), xs=[], ys=[];
+    for(let i=0;i<n;i+=step){ xs.push(i/FS); ys.push(y[i]); }
+    const lo=pct(ys,0.01), hi=pct(ys,0.99), sp=(hi-lo)*0.15;
+    chart(sc,{xmin:0,xmax:(n-1)/FS,ymin:lo-sp,ymax:hi+sp,yTicks:false,padL:8,xFmt:v=>v+' s',series:[{x:xs,y:ys,color:'#ff4d5e',lw:1.1}],
+      post:(g,X,Y)=>{ for(const b of opts.sig.beats){ g.fillStyle=b.ok?'#3ecf8e':'#6b7280'; g.beginPath(); g.arc(X(b.peak/FS),Y(Math.min(hi+sp*0.6,y[b.peak])),2.4,0,7); g.fill(); } }});
+  }
+}
+
+// ======================================================================
+//  MERANIE
+// ======================================================================
+const video=$('v'), smp=document.createElement('canvas'), sctx=smp.getContext('2d',{willReadFrequently:true});
+const SW=40, SH=30; smp.width=SW; smp.height=SH;
+const SETTLE=3, RING_C=339.3;
+const M={state:'idle'};
+
+function resetBuf(){ M.T=[]; M.R=[]; M.G=[]; M.B=[]; M.C=[]; }
+function onMotion(e){
+  const a=e.acceleration; let m;
+  if(a && a.x!==null && a.x!==undefined) m=Math.hypot(a.x||0,a.y||0,a.z||0);
+  else { const g=e.accelerationIncludingGravity; if(!g) return; m=Math.abs(Math.hypot(g.x||0,g.y||0,g.z||0)-9.81); }
+  const t=performance.now()/1000; M.MT.push(t); M.MV.push(m);
+  while(M.MT.length && M.MT[0]<t-240){ M.MT.shift(); M.MV.shift(); }
+}
+async function setTorch(on){ try{ await M.track.applyConstraints({advanced:[{torch:on}]}); return true; }catch(e){ return false; } }
+async function lockWB(){ try{ await M.track.applyConstraints({advanced:[{torch:true},{whiteBalanceMode:'manual'}]}); }catch(e){} }
+
+async function startMeasure(){
+  if(M.state!=='idle') return;
+  M.motionOn=false; M.MT=[]; M.MV=[];
+  try{
+    if(typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function'){ M.motionOn=(await DeviceMotionEvent.requestPermission())==='granted'; }
+    else if('DeviceMotionEvent' in window) M.motionOn=true;
+  }catch(e){ M.motionOn=false; }
+  if(M.motionOn) window.addEventListener('devicemotion',onMotion);
+  try{
+    M.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
+  }catch(e){
+    window.removeEventListener('devicemotion',onMotion);
+    setStatus('Kamera sa nespustila ('+(e.name||'chyba')+'). Povoľ kameru pre túto stránku v Safari (aA → Nastavenia webovej stránky) a stránka musí byť otvorená cez https.','bad');
+    return;
+  }
+  video.srcObject=M.stream; try{ await video.play(); }catch(e){}
+  M.track=M.stream.getVideoTracks()[0];
+  M.torch=await setTorch(true);
+  setTimeout(()=>{ if(M.state!=='idle') setTorch(true); },800);
+  try{ M.wake=navigator.wakeLock? await navigator.wakeLock.request('screen') : null; }catch(e){ M.wake=null; }
+  Object.assign(M,{state:'wait',dur:SET.dur,ctx:SET.ctx,pos:SET.pos,lastT:-1,off:null,tFinger:-9,settleStart:0,measStart:0,restarts:0,msg:null,msgUntil:0,wb:false,frames:0,lastBeat:-1,live:null});
+  resetBuf();
+  $('goBtn').textContent='Zrušiť'; $('goBtn').classList.add('stop');
+  $('setup').style.opacity='.5'; $('setup').style.pointerEvents='none';
+  $('resultBox').innerHTML='';
+  setRing(0); $('liveBpm').textContent='--';
+  scheduleFrame();
+  M.tick=setInterval(liveTick,500);
+  liveTick();
+}
+
+function stopMeasure(msg){
+  M.state='idle'; clearInterval(M.tick);
+  window.removeEventListener('devicemotion',onMotion);
+  if(M.stream){ M.stream.getTracks().forEach(t=>t.stop()); M.stream=null; }
+  video.srcObject=null;
+  try{ if(M.wake){ M.wake.release(); M.wake=null; } }catch(e){}
+  $('goBtn').textContent='Začať meranie'; $('goBtn').classList.remove('stop');
+  $('setup').style.opacity=''; $('setup').style.pointerEvents='';
+  setChips(null);
+  if(msg) setStatus(msg);
+}
+
+function scheduleFrame(){
+  if(M.state==='idle') return;
+  if(video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame);
+  else requestAnimationFrame(now=>onFrame(now,null));
+}
+function onFrame(now,md){
+  if(M.state==='idle') return;
+  const pn=now/1000; let t=pn;
+  if(md){
+    if(fin(md.captureTime) && md.captureTime>0 && Math.abs(md.captureTime/1000-pn)<1) t=md.captureTime/1000;
+    else if(fin(md.mediaTime) && md.mediaTime>0){
+      if(M.off===null) M.off=pn-md.mediaTime;
+      const tm=md.mediaTime+M.off; if(Math.abs(tm-pn)<0.5) t=tm; else M.off=null;
+    }
+  }
+  if(t>M.lastT+0.004){ M.lastT=t; processFrame(t); }
+  scheduleFrame();
+}
+
+function processFrame(t){
+  const vw=video.videoWidth, vh=video.videoHeight; if(!vw||!vh) return;
+  sctx.drawImage(video,vw*0.15,vh*0.15,vw*0.7,vh*0.7,0,0,SW,SH);
+  const d=sctx.getImageData(0,0,SW,SH).data, n=SW*SH;
+  let r=0,g=0,b=0,clip=0;
+  for(let i=0;i<d.length;i+=4){ r+=d[i]; g+=d[i+1]; b+=d[i+2]; if(d[i]>=250) clip++; }
+  r/=n; g/=n; b/=n; clip/=n; M.frames++;
+  const finger=r>45 && r>1.7*Math.max(g,b);
+  if(finger) M.tFinger=t;
+  if(M.state==='wait'){
+    if(finger){ M.state='settle'; M.settleStart=t; resetBuf(); }
+  } else if(M.state==='settle'){
+    if(!finger && t-M.tFinger>1){ M.state='wait'; resetBuf(); }
+    else {
+      if(!M.wb && t-M.settleStart>1.5){ M.wb=true; lockWB(); }
+      if(t-M.settleStart>=SETTLE){ M.state='measure'; M.measStart=t; }
+    }
+  } else if(M.state==='measure'){
+    if(!finger && t-M.tFinger>1){ M.state='wait'; M.restarts++; resetBuf(); flash('Prst sa odsunul – meranie začne odznova.'); }
+    else if(t-M.measStart>=M.dur){ finishMeasure(); return; }
+  }
+  if(M.state==='settle'||M.state==='measure'){
+    M.T.push(t); M.R.push(r); M.G.push(g); M.B.push(b); M.C.push(clip);
+    if(M.state==='settle' && M.T.length>FS*10){ M.T.shift(); M.R.shift(); M.G.shift(); M.B.shift(); M.C.shift(); }
+  }
+}
+
+function flash(m){ M.msg=m; M.msgUntil=performance.now()+3000; }
+function setStatus(t,cls){ const s=$('status'); s.textContent=t; s.className=cls||''; }
+function setRing(p){ $('ring').style.strokeDashoffset=String(RING_C*(1-clamp(p,0,1))); }
+function setChips(o){
+  const q=$('chipQ'), m=$('chipM'), l=$('chipL');
+  if(!o){ q.className='chip'; m.className='chip'; l.className='chip'; m.textContent='Pohyb –'; l.textContent='Svetlo –'; q.querySelectorAll('b').forEach(b=>b.classList.remove('on')); return; }
+  const lv=o.q===null?0:o.q>=0.75?4:o.q>=0.55?3:o.q>=0.35?2:1;
+  q.className='chip '+(lv>=3?'ok':lv===2?'warn':lv===1?'bad':'');
+  q.querySelectorAll('b').forEach((b,i)=>b.classList.toggle('on',i<lv));
+  if(o.mot===null){ m.className='chip'; m.textContent='Pohyb –'; }
+  else { m.className='chip '+(o.mot<0.2?'ok':o.mot<MOTION_TH?'warn':'bad'); m.textContent=o.mot<0.2?'Pokoj ✓':o.mot<MOTION_TH?'Mierny pohyb':'Pohyb!'; }
+  if(o.light===null){ l.className='chip'; l.textContent='Svetlo –'; }
+  else { l.className='chip '+(o.light==='ok'?'ok':'warn'); l.textContent=o.light==='ok'?'Svetlo ✓':o.light==='hi'?'Presvetlené':'Tma'; }
+}
+
+function windowSig(sec){
+  const n=M.T.length; if(!n) return null;
+  const tEnd=M.T[n-1]; let i=0; while(i<n-1 && M.T[i]<tEnd-sec) i++;
+  const sig={t:M.T.slice(i),r:M.R.slice(i),g:M.G.slice(i),b:M.B.slice(i)};
+  if(M.motionOn && M.MT.length){ let j=0; while(j<M.MT.length && M.MT[j]<sig.t[0]-0.5) j++; sig.mt=M.MT.slice(j); sig.mv=M.MV.slice(j); }
+  return sig;
+}
+
+function liveTick(){
+  if(M.state==='idle') return;
+  const now=M.lastT, n=M.T.length;
+  let mot=null; if(M.motionOn && M.MT.length){ const pn=performance.now()/1000; let mx=0; for(let i=M.MT.length-1;i>=0 && M.MT[i]>pn-1;i--) if(M.MV[i]>mx) mx=M.MV[i]; mot=mx; }
+  let light=null; if(n>5){ const cl=mean(M.C.slice(-15)), rr=mean(M.R.slice(-15)); light=cl>0.5?'hi':rr<70?'lo':'ok'; }
+  let q=null;
+  if(n && M.T[n-1]-M.T[0]>=5){
+    const a=liveAnalysis(windowSig(10));
+    M.live=a;
+    if(a){
+      q=a.q;
+      $('liveBpm').textContent=a.q>=0.35? Math.round(a.hr) : '--';
+      drawWave(a);
+      const lb=a.beats.filter(b=>b.ok).pop();
+      if(lb){ const tb=a.t0+lb.fid/FS; if(tb>M.lastBeat+0.2){ M.lastBeat=tb; const h=$('heart'); h.classList.add('beat'); setTimeout(()=>h.classList.remove('beat'),150); } }
+    }
+  } else if(M.state==='wait'){ $('liveBpm').textContent='--'; cvs($('wave')); }
+  setChips({q,mot,light});
+
+  let msg, cls='';
+  if(M.msg && performance.now()<M.msgUntil){ msg=M.msg; cls='warn'; }
+  else if(M.state==='wait'){ msg=M.torch? 'Prilož bruško prsta na zadnú kameru tak, aby zakrylo aj blesk. Prst len jemne polož, netlač.' : 'Blesk sa nepodarilo zapnúť. Prilož prst na kameru a posvieť naň zozadu inou lampou.'; cls=M.torch?'':'warn'; setRing(0); }
+  else if(M.state==='settle'){ msg='Prst je na mieste, stabilizujem signál…'; setRing(0); }
+  else {
+    const el=now-M.measStart, left=Math.max(0,Math.ceil(M.dur-el));
+    setRing(el/M.dur);
+    if(mot!==null && mot>=0.35){ msg='Pohyb! Polož telefón na stôl a nehýb sa.'; cls='bad'; }
+    else if(light==='hi'){ msg='Obraz je presvetlený, prilož prst celou plochou na kameru aj blesk.'; cls='warn'; }
+    else if(q!==null && q<0.3 && el>6){ msg='Slabý signál: uvoľni tlak prsta a skontroluj, či zakrýva kameru. Studené prsty si zahrej.'; cls='warn'; }
+    else msg='Meriam… zostáva '+left+' s. Dýchaj pokojne a nerozprávaj.';
+  }
+  setStatus(msg,cls);
+}
+
+function drawWave(a){
+  const c=$('wave'), y=a.y, n=y.length, s0=Math.max(0,n-6*FS), seg=Array.from(y.subarray? y.subarray(s0) : y.slice(s0));
+  if(seg.length<10){ cvs(c); return; }
+  const lo=pct(seg,0.02), hi=pct(seg,0.98), sp=(hi-lo)*0.2;
+  const xs=seg.map((_,i)=>i);
+  chart(c,{xmin:0,xmax:6*FS,ymin:lo-sp,ymax:hi+sp,yTicks:false,xTicks:false,padL:0,padR:0,series:[{x:xs,y:seg,color:'#ff4d5e',lw:2}],
+    post:(g,X,Y)=>{ for(const b of a.beats){ const i=b.peak-s0; if(i<0) continue; g.fillStyle=b.ok?'#3ecf8e':'#6b7280'; g.beginPath(); g.arc(X(i),Y(Math.min(hi+sp*0.7,y[b.peak])),3,0,7); g.fill(); } }});
+}
+
+function finishMeasure(){
+  const sigStart=M.measStart-1.5; let i=0; while(i<M.T.length-1 && M.T[i]<sigStart) i++;
+  const sig={t:M.T.slice(i),r:M.R.slice(i),g:M.G.slice(i),b:M.B.slice(i)};
+  if(M.motionOn && M.MT.length){ sig.mt=M.MT.slice(); sig.mv=M.MV.slice(); }
+  const meta={ctx:M.ctx,pos:M.pos,restarts:M.restarts,motionOn:M.motionOn};
+  stopMeasure(); setRing(1);
+  setStatus('');
+  $('status').innerHTML='<span class="spin"></span>Vyhodnocujem…';
+  setTimeout(()=>{
+    let a;
+    try{ a=fullAnalysis(sig); }catch(e){ a={error:'Chyba pri výpočte: '+e.message}; }
+    setRing(0);
+    if(a.error){ setStatus(a.error,'bad'); $('liveBpm').textContent='--'; return; }
+    const rec=makeRecord(a,meta);
+    $('liveBpm').textContent=Math.round(rec.hr);
+    const box=$('resultBox');
+    if(rec.q>=40){ HIST.push(rec); saveHist(); renderHistory(); setStatus('Hotovo, meranie je uložené v histórii.'); renderResult(rec,box,{sig:a.sig}); }
+    else { setStatus('Hotovo, ale kvalita signálu je nízka.','warn'); renderResult(rec,box,{sig:a.sig,unsaved:true}); }
+    setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'start'}),60);
+  },40);
+}
+
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && M.state!=='idle') stopMeasure('Meranie prerušené – appka išla do pozadia.'); });
+
+// ======================================================================
+//  HISTÓRIA
+// ======================================================================
+function renderHistory(){
+  const sel=$('trendCtx'), ctx=sel.value||'all';
+  const list=HIST.filter(h=>ctx==='all'||h.ctx===ctx);
+  const chron=list.filter(h=>fin(h.hr)).slice(0,40).reverse();
+  const c=$('trendCv');
+  if(chron.length>=2 && c.clientWidth){
+    const x=chron.map((_,i)=>i), hr=chron.map(h=>h.hr), rm=chron.map(h=>fin(h.rmssd)?h.rmssd:null);
+    const [hlo,hhi]=range(hr,0.15,10), [rlo,rhi]=range(rm.filter(v=>v!==null),0.15,10);
+    const rmS=rm.map(v=>v===null?null:hlo+(v-rlo)/(rhi-rlo)*(hhi-hlo));
+    chart(c,{xmin:-0.3,xmax:x.length-0.7,ymin:hlo,ymax:hhi,padR:34,xTicks:false,yFmt:v=>Math.round(v),
+      series:[{x,y:hr,color:'#ff4d5e',lw:2,dots:2.5},{x,y:rmS,color:'#5aa9ff',lw:2,dots:2.5}],
+      post:(g,X,Y,w)=>{ g.fillStyle='#5aa9ff'; g.textAlign='left'; g.textBaseline='middle'; for(const v of niceTicks(rlo,rhi,4)){ const yy=hlo+(v-rlo)/(rhi-rlo)*(hhi-hlo); g.fillText(Math.round(v),w-30,Y(yy)); } }});
+  } else { const {g,w,h}=cvs(c); g.fillStyle='#7d8796'; g.font='13px -apple-system,system-ui'; g.textAlign='center'; g.fillText(chron.length?'Na trend treba aspoň 2 merania.':'Zatiaľ žiadne merania.',w/2,h/2); }
+  const wk=list.filter(h=>Date.now()-h.ts<7*864e5 && (h.q||0)>=50);
+  $('trendStats').innerHTML=`<div><b>${f(mean(wk.map(h=>h.hr).filter(fin)))}</b><span>Ø tep 7 dní</span></div><div><b>${f(mean(wk.map(h=>h.rmssd).filter(fin)))}</b><span>Ø RMSSD 7 dní</span></div><div><b>${list.length}</b><span>meraní</span></div>`;
+  const hl=$('histList');
+  if(!list.length){ hl.innerHTML='<p class="dim">Zatiaľ nič. Prvé meranie sa objaví tu.</p>'; return; }
+  hl.innerHTML=list.slice(0,200).map(h=>`<div class="hi" data-id="${esc(h.id)}"><span class="dot" style="background:${qColor(h.q||0)}"></span>
+    <div class="d"><b>${dt(h.ts)}</b><div>${esc(CTX[h.ctx]||'')}${h.ref?' · ref.':''}${h.note?' · '+esc(h.note):''}</div></div>
+    <div class="val"><b>${f(h.hr)}</b> bpm<br>HRV ${f(h.rmssd)} ms</div></div>`).join('');
+  hl.querySelectorAll('.hi').forEach(n=>n.onclick=()=>openDetail(n.dataset.id));
+}
+function openDetail(id){
+  const rec=HIST.find(h=>h.id===id); if(!rec) return;
+  $('sheetTitle').textContent=dt(rec.ts);
+  $('sheet').hidden=false; $('sheet').scrollTop=0;
+  renderResult(rec,$('sheetBody'),{});
+  $('sheetDel').onclick=()=>{ if(!confirm('Zmazať toto meranie?')) return; HIST=HIST.filter(h=>h.id!==id); saveHist(); $('sheet').hidden=true; renderHistory(); renderCalib(); toast('Zmazané'); };
+}
+$('sheetClose').onclick=()=>{ $('sheet').hidden=true; };
+
+// ======================================================================
+//  KALIBRÁCIA A DÁTA
+// ======================================================================
+function renderCalib(){
+  const bc=HIST.filter(h=>h.ref && fin(h.ref.sys));
+  let hb='';
+  if(!bc.length) hb='<p class="small">Zatiaľ žiadna kalibrácia, odhad tlaku je vypnutý.</p>';
+  else {
+    const last=bpEst({...HIST[0],id:'__none'},HIST);
+    hb+=`<p class="small">${plural(bc.length,'kalibrácia','kalibrácie','kalibrácií')} · model: <b>${esc(last.model||'posun podľa tepu')}</b>${last.err?' · chyba (krížová validácia) ±'+f(last.err.sys)+'/±'+f(last.err.dia)+' mmHg':''}</p>`;
+    hb+=`<table class="acc"><tr><td>Dátum</td><td>Tlakomer</td><td>Odhad bez nej</td></tr>`+bc.slice(0,15).map(h=>{ const e=bpEst(h,HIST); return `<tr><td>${dt(h.ts)}</td><td>${h.ref.sys}/${h.ref.dia}</td><td>${e.v?f(e.v[0])+'/'+f(e.v[1]):'–'}</td></tr>`; }).join('')+`</table>
+      <p class="small dim" style="margin-top:6px">Odhad pri každej kalibrácii je vypočítaný <i>bez</i> nej, takže vidíš, ako by model trafil neznáme meranie.</p>
+      <button class="btn2 danger" id="clrBp">Zmazať kalibráciu tlaku</button>`;
+  }
+  $('calBp').innerHTML=hb;
+  const sc=HIST.filter(h=>h.ref && fin(h.ref.spo));
+  let hs='';
+  if(!sc.length) hs='<p class="small">Bez kalibrácie. SpO₂ sa počíta zo všeobecného vzorca a môže byť úplne mimo.</p>';
+  else hs=`<table class="acc"><tr><td>Dátum</td><td>Oxymeter</td><td>Odhad bez nej</td></tr>`+sc.slice(0,15).map(h=>{ const e=spo2Est(h,HIST); return `<tr><td>${dt(h.ts)}</td><td>${h.ref.spo} %</td><td>${e.v===null?'–':f(e.raw,1)+' %'}</td></tr>`; }).join('')+`</table><button class="btn2 danger" id="clrSpo" style="margin-top:8px">Zmazať kalibráciu SpO₂</button>`;
+  $('calSpo').innerHTML=hs+'<p class="small dim" style="margin-top:8px">U zdravého človeka v pokoji býva SpO₂ stále okolo 96–99 %, takže kalibrácia vie upraviť hlavne posun, nie citlivosť.</p>';
+  const cb=$('clrBp'); if(cb) cb.onclick=()=>{ if(!confirm('Zmazať všetky referenčné hodnoty tlaku?')) return; HIST.forEach(h=>{ if(h.ref){ h.ref.sys=null; h.ref.dia=null; if(!fin(h.ref.spo)) h.ref=null; } }); saveHist(); renderCalib(); };
+  const cs=$('clrSpo'); if(cs) cs.onclick=()=>{ if(!confirm('Zmazať všetky referenčné hodnoty SpO₂?')) return; HIST.forEach(h=>{ if(h.ref){ h.ref.spo=null; if(!fin(h.ref.sys)) h.ref=null; } }); saveHist(); renderCalib(); };
+  let kb=0; try{ kb=Math.round((localStorage.getItem(KEY)||'').length/1024); }catch(e){}
+  $('storeInfo').textContent=plural(HIST.length,'meranie','merania','meraní')+' · '+kb+' kB';
+}
+function download(name,text,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }
+$('expCsv').onclick=()=>{
+  if(!HIST.length){ toast('Nie je čo exportovať.'); return; }
+  const cols=['ts','ctx','pos','dur','q','hr','hrMin','hrMax','rmssd','sdnn','pnn50','sd1','sd2','si','lfhf','resp','pi','ct','pw50','ba','ri','irr','spoR'];
+  const rows=[['datum',...cols.slice(1),'spo2_odhad','sys_odhad','dia_odhad','ref_sys','ref_dia','ref_spo2','poznamka'].join(';')];
+  for(const h of HIST){ const s=spo2Est(h,HIST), b=bpEst(h,HIST);
+    rows.push([new Date(h.ts).toISOString(),...cols.slice(1).map(k=>h[k]??''),s.v!==null&&!s.out?s.v.toFixed(0):'',b.v?b.v[0].toFixed(0):'',b.v?b.v[1].toFixed(0):'',h.ref?.sys??'',h.ref?.dia??'',h.ref?.spo??'','"'+(h.note||'').replace(/"/g,'""')+'"'].join(';')); }
+  download('pulz-merania.csv','﻿'+rows.join('\n'),'text/csv');
+};
+$('expJson').onclick=()=>download('pulz-zaloha-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({app:'pulz',v:2,data:HIST}),'application/json');
+$('impJson').onclick=()=>$('impFile').click();
+$('impFile').onchange=async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{ const j=JSON.parse(await file.text()), arr=Array.isArray(j)? j : j.data; if(!Array.isArray(arr)) throw 0;
+    let n=0; for(const r of arr) if(r && r.id && fin(r.ts) && !HIST.some(h=>h.id===r.id)){ HIST.push(r); n++; }
+    saveHist(); renderHistory(); renderCalib(); toast('Obnovených '+n+' meraní.');
+  }catch(err){ toast('Súbor sa nepodarilo načítať.'); }
+  e.target.value='';
+};
+$('delAll').onclick=()=>{ if(!confirm('Naozaj zmazať všetky merania a kalibrácie?')) return; HIST=[]; saveHist(); renderHistory(); renderCalib(); toast('Všetko zmazané'); };
+
+// ======================================================================
+//  ŠTART UI
+// ======================================================================
+function initUI(){
+  const ds=$('durSeg');
+  const hint={30:'Rýchle meranie tepu, HRV len orientačne.',60:'Odporúčané pre tep a HRV.',120:'Presnejšia HRV a dych, zahŕňa LF/HF.',180:'Najpresnejšia HRV a dych.'};
+  const upd=()=>{ ds.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===SET.dur)); $('durHint').textContent=hint[SET.dur]||''; };
+  ds.querySelectorAll('button').forEach(b=>b.onclick=()=>{ SET.dur=+b.dataset.v; saveSet(); upd(); }); upd();
+  $('ctxSel').innerHTML=Object.entries(CTX).map(([k,v])=>`<option value="${k}">${v}</option>`).join(''); $('ctxSel').value=SET.ctx;
+  $('posSel').innerHTML=Object.entries(POS).map(([k,v])=>`<option value="${k}">${v}</option>`).join(''); $('posSel').value=SET.pos;
+  $('ctxSel').onchange=e=>{ SET.ctx=e.target.value; saveSet(); };
+  $('posSel').onchange=e=>{ SET.pos=e.target.value; saveSet(); };
+  $('trendCtx').innerHTML='<option value="all">Všetky situácie</option>'+Object.entries(CTX).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('trendCtx').onchange=renderHistory;
+  $('goBtn').onclick=()=>{ if(M.state==='idle') startMeasure(); else { stopMeasure('Meranie zrušené.'); setRing(0); } };
+  document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('.tabbar button').forEach(x=>x.classList.toggle('active',x===b));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+b.dataset.tab));
+    if(b.dataset.tab==='history') renderHistory();
+    if(b.dataset.tab==='calib') renderCalib();
+    window.scrollTo(0,0);
+  });
+  // ikona na plochu
+  try{ const c=document.createElement('canvas'); c.width=c.height=180; const g=c.getContext('2d');
+    const gr=g.createLinearGradient(0,0,180,180); gr.addColorStop(0,'#ff5d6c'); gr.addColorStop(1,'#d8263b'); g.fillStyle=gr; g.fillRect(0,0,180,180);
+    g.strokeStyle='#fff'; g.lineWidth=12; g.lineJoin='round'; g.lineCap='round'; g.beginPath(); g.moveTo(24,96); g.lineTo(62,96); g.lineTo(78,58); g.lineTo(100,130); g.lineTo(116,84); g.lineTo(156,84); g.stroke();
+    $('appIcon').href=c.toDataURL('image/png'); }catch(e){}
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) setStatus('Tento prehliadač nepodporuje kameru. Otvor stránku v Safari cez https.','bad');
+  renderHistory(); renderCalib();
+}
+initUI();
+</script>
+</body>
+</html>
